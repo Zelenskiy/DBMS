@@ -122,7 +122,7 @@ export function openObject(kind: ObjectKind, objectId: string, view: ViewMode = 
     setState({
       activeKey: existing.key,
       backstage: false,
-      tabs: existing.view === view || existing.dirty ? state.tabs : state.tabs.map((t) => (t === existing ? { ...t, view } : t)),
+      tabs: existing.view === view || (existing.dirty && existing.kind !== 'query') ? state.tabs : state.tabs.map((t) => (t === existing ? { ...t, view } : t)),
     });
     return;
   }

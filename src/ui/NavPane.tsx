@@ -41,6 +41,7 @@ export function NavPane() {
   ];
 
   const open = (kind: ObjectKind, id: string, design = false) => openObject(kind, id, design ? 'design' : 'datasheet');
+  const openSql = (id: string) => openObject('query', id, 'sql');
 
   const itemMenu = (kind: ObjectKind, id: string, x: number, y: number) =>
     setMenu({
@@ -48,6 +49,7 @@ export function NavPane() {
       y,
       items: [
         { label: 'Відкрити', icon: 'datasheetView', onClick: () => open(kind, id) },
+        ...(kind === 'query' ? [{ label: 'Режим SQL', icon: 'sql', onClick: () => openSql(id) }] : []),
         { label: 'Конструктор', icon: 'designView', onClick: () => open(kind, id, true) },
         { separator: true },
         { label: 'Перейменувати', icon: 'rename', onClick: () => renameObjectInteractive(id, kind) },
