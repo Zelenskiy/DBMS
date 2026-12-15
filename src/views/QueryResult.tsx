@@ -1,3 +1,4 @@
+import { tokenizeSql } from '../sql/highlight';
 import { useEffect, useRef, useState } from 'react';
 import { switchView } from '../actions';
 import { DataError } from '../data/errors';
@@ -141,7 +142,9 @@ export function QuerySqlView({ tab }: { tab: DocTab }) {
   }
   return (
     <div className="sql-view">
-      <textarea readOnly value={sql} aria-label="Інструкція SQL" spellCheck={false} />
+      <pre className="sql-code" aria-label="Інструкція SQL" tabIndex={0}>
+        {tokenizeSql(sql).map((t, i) => (t.kind === 'text' ? t.text : <span key={i} className={`sql-${t.kind}`}>{t.text}</span>))}
+      </pre>
       <div className="sql-note">Режим SQL поки що лише для перегляду. Змінюйте запит у конструкторі.</div>
     </div>
   );

@@ -2214,16 +2214,33 @@ button {
   flex-direction: column;
 }
 
-.sql-view textarea {
+.sql-code {
   flex: 1;
-  border: none;
-  outline: none;
-  resize: none;
+  margin: 0;
+  overflow: auto;
   padding: 10px 12px;
   font-family: Consolas, 'Cascadia Mono', 'Courier New', monospace;
   font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
   background: #fff;
+  color: #1f1f1f;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-overflow-scrolling: touch;
 }
+
+.sql-keyword { color: #0000ff; font-weight: 600; }
+.sql-function { color: #a626a4; }
+.sql-name { color: #1f1f1f; }
+.sql-string { color: #a31515; }
+.sql-number,
+.sql-date { color: #098658; }
+.sql-comment { color: #008000; font-style: italic; }
+.sql-operator { color: #777; }
+.sql-punct { color: #555; }
 
 .sql-note {
   padding: 4px 10px;
