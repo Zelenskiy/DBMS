@@ -2214,22 +2214,62 @@ button {
   flex-direction: column;
 }
 
-.sql-code {
+.sql-editor {
+  position: relative;
   flex: 1;
+  min-height: 0;
+  background: #fff;
+}
+
+.sql-code,
+.sql-input {
+  position: absolute;
+  inset: 0;
   margin: 0;
-  overflow: auto;
+  border: none;
   padding: 10px 12px;
   font-family: Consolas, 'Cascadia Mono', 'Courier New', monospace;
   font-size: 14px;
   line-height: 1.5;
+  letter-spacing: normal;
+  tab-size: 4;
   white-space: pre-wrap;
-  word-break: break-word;
-  background: #fff;
+  overflow-wrap: break-word;
+  word-break: normal;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  box-sizing: border-box;
+}
+
+.sql-code {
+  overflow: hidden;
   color: #1f1f1f;
+  background: #fff;
+  pointer-events: none;
+}
+
+/* Текст у полі прозорий: видно підсвічений шар під ним, а курсор і виділення — справжні. */
+.sql-input {
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: #000;
+  resize: none;
   outline: none;
   user-select: text;
   -webkit-user-select: text;
-  -webkit-overflow-scrolling: touch;
+}
+
+.sql-input::selection {
+  background: rgba(0, 120, 215, 0.3);
+  -webkit-text-fill-color: transparent;
+}
+
+@media (pointer: coarse) {
+  .sql-code,
+  .sql-input {
+    font-size: 16px; /* без автоматичного масштабування на iOS */
+  }
 }
 
 .sql-keyword { color: #0000ff; font-weight: 600; }

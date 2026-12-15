@@ -1,6 +1,6 @@
 import { tokenizeSql } from '../sql/highlight';
 import { useEffect, useRef, useState } from 'react';
-import { switchView } from '../actions';
+import { saveQueryTab, switchView } from '../actions';
 import { DataError } from '../data/errors';
 import { formatValue, isNumericType, storedToDate } from '../data/fieldTypes';
 import { queryParameters, queryToSql, runQuery, type QueryResult } from '../data/query';
@@ -130,22 +130,70 @@ export function QueryResultView({ tab, active }: { tab: DocTab; active: boolean 
   );
 }
 
-/** Режим SQL: текст інструкції, що відповідає бланку запиту. */
-export function QuerySqlView({ tab }: { tab: DocTab }) {
+/** Режим SQL: редагований текст інструкції з підсвіткою синтаксису. */
+export function QuerySqlView({ tab, active = true }: { tab: DocTab; active?: boolean }) {
   const db = useAppState((s) => s.db);
   const q = tab.queryDraft!;
-  let sql = '';
-  try {
-    sql = queryToSql(db, q);
-  } catch (e) {
-    sql = `-- ${(e as Error).message}`;
+  let generated = '';
+  if (tab.sqlDraft === undefined) {
+    try {
+      generated = queryToSql(db, q);
+    } catch (e) {
+      generated = `-- ${(e as Error).message}`;
+    }
   }
+  const sql = tab.sqlDraft ?? generated;
+  const preRef = useRef<HTMLPreElement>(null);
+  const areaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    setCommands({
+      save: { run: () => saveQueryTab(tab.key) },
+      run: { run: () => switchView('datasheet', tab.key) },
+    });
+  });
+  useEffect(() => () => setCommands({}), []);
+  useEffect(() => {
+    areaRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const syncScroll = () => {
+    if (preRef.current && areaRef.current) {
+      preRef.current.scrollTop = areaRef.current.scrollTop;
+      preRef.current.scrollLeft = areaRef.current.scrollLeft;
+    }
+  };
+
   return (
     <div className="sql-view">
-      <pre className="sql-code" aria-label="Інструкція SQL" tabIndex={0}>
-        {tokenizeSql(sql).map((t, i) => (t.kind === 'text' ? t.text : <span key={i} className={`sql-${t.kind}`}>{t.text}</span>))}
-      </pre>
-      <div className="sql-note">Режим SQL поки що лише для перегляду. Змінюйте запит у конструкторі.</div>
+      <div className="sql-editor">
+        <pre className="sql-code" ref={preRef} aria-hidden="true">
+          {tokenizeSql(sql).map((t, i) => (t.kind === 'text' ? t.text : <span key={i} className={`sql-${t.kind}`}>{t.text}</span>))}
+          {'\n'}
+        </pre>
+        <textarea
+          ref={areaRef}
+          className="sql-input"
+          value={sql}
+          aria-label="Інструкція SQL"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+          onScroll={syncScroll}
+          onChange={(e) => updateTab(tab.key, { sqlDraft: e.target.value, dirty: true })}
+          onKeyDown={(e) => {
+            if (e.key === 'Tab') {
+              e.preventDefault();
+              const el = e.currentTarget;
+              el.setRangeText('    ', el.selectionStart, el.selectionEnd, 'end');
+              updateTab(tab.key, { sqlDraft: el.value, dirty: true });
+            }
+          }}
+        />
+      </div>
+      <div className="sql-note">Зміни застосовуються, коли ви запускаєте запит, переходите в інше подання або зберігаєте його. З'єднання таблиць визначаються зв'язками бази.</div>
     </div>
   );
 }

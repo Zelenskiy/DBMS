@@ -100,7 +100,7 @@ function DocArea() {
           else if (t.kind === 'relationships') view = <RelationshipsView tab={t} active={active} />;
           else if (t.kind === 'query' && t.queryDraft) {
             if (t.view === 'design') view = <QueryDesignView tab={t} active={active} />;
-            else if (t.view === 'sql') view = <QuerySqlView tab={t} />;
+            else if (t.view === 'sql') view = <QuerySqlView tab={t} active={active} />;
             else view = <QueryResultView tab={t} active={active} />;
           } else if (t.kind === 'filter' && t.queryDraft) {
             view = <QueryDesignView tab={t} active={active} mode="filter" onApplyFilter={() => applyAdvancedFilter(t.key)} />;

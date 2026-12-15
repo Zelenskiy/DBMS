@@ -233,12 +233,18 @@ function Dialog({ d }: { d: DialogRequest }) {
   // елемент, який мав фокус до появи діалогу (запам'ятовуємо під час першого рендера)
   const [prev] = useState(() => document.activeElement as HTMLElement | null);
   useEffect(() => {
-    if (inputRef.current) {
-      inputRef.current.focus();
-      inputRef.current.select();
-    } else primaryRef.current?.focus();
+    const focusOwn = () => {
+      if (inputRef.current) {
+        inputRef.current.focus();
+        inputRef.current.select();
+      } else primaryRef.current?.focus();
+    };
+    focusOwn();
+    // повторно після відкладеного повернення фокуса від попереднього діалогу (StrictMode, ланцюжок діалогів)
+    const t = setTimeout(focusOwn, 0);
     // після закриття повертаємо фокус туди, де він був (клітинка, сітка тощо)
     return () => {
+      clearTimeout(t);
       if (prev && prev.isConnected) setTimeout(() => prev.focus({ preventScroll: true }), 0);
     };
   }, [prev]);

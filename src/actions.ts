@@ -17,6 +17,7 @@ import { createBusesDemo } from './data/demo';
 import { newField } from './data/fieldTypes';
 import { deleteQuery, duplicateQuery, newQuery, renameQuery, saveQuery, validateQuery } from './data/query';
 import { downloadDatabase, parseDatabase } from './data/storage';
+import { sqlToQuery } from './sql/parse';
 import type { Database, ObjectKind } from './data/types';
 import {
   activeTab,
@@ -155,6 +156,7 @@ export async function switchView(view: ViewMode, tabKey = getState().activeKey) 
   const tab = getState().tabs.find((t) => t.key === tabKey);
   if (!tab || tab.view === view) return;
   if (tab.kind === 'query') {
+    if (!(await applySqlDraft(tab.key))) return;
     // запит можна виконати й без збереження, як в Access
     updateTab(tab.key, { view, runSeq: (tab.runSeq ?? 0) + 1 });
     return;
@@ -282,7 +284,22 @@ export function newQueryDesign() {
 }
 
 /** Зберігає запит з вкладки; для нового запиту запитує ім'я. */
+/** Переносить текст, змінений у режимі SQL, у бланк запиту; при помилці показує її. */
+export async function applySqlDraft(tabKey: string): Promise<boolean> {
+  const tab = getState().tabs.find((t) => t.key === tabKey);
+  if (!tab?.queryDraft || tab.sqlDraft === undefined) return true;
+  try {
+    const q = sqlToQuery(getState().db, tab.sqlDraft, tab.queryDraft);
+    updateTab(tabKey, { queryDraft: q, sqlDraft: undefined });
+    return true;
+  } catch (e) {
+    await alertError(`Помилка в інструкції SQL.\n\n${(e as Error).message}`);
+    return false;
+  }
+}
+
 export async function saveQueryTab(tabKey: string): Promise<boolean> {
+  if (!(await applySqlDraft(tabKey))) return false;
   const tab = getState().tabs.find((t) => t.key === tabKey);
   if (!tab?.queryDraft) return true;
   let q = tab.queryDraft;
