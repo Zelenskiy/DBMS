@@ -6,6 +6,7 @@ import { Ribbon } from './ui/Ribbon';
 import { Backstage, Dialogs, DocTabs, StatusBar, TitleBar } from './ui/Shell';
 import { Icon } from './ui/icons';
 import { DatasheetView } from './views/Datasheet';
+import { RelationshipsView } from './views/Relationships';
 import { TableDesignView } from './views/TableDesign';
 
 export default function App() {
@@ -90,6 +91,7 @@ function DocArea() {
           let view = null;
           if (t.kind === 'table' && t.view === 'design' && t.draft) view = <TableDesignView tab={t} active={active} />;
           else if (t.kind === 'table' && t.view === 'datasheet' && table) view = <DatasheetView tab={t} table={table} active={active} />;
+          else if (t.kind === 'relationships') view = <RelationshipsView tab={t} active={active} />;
           return (
             <div key={t.key + t.view} className="doc-pane" hidden={!active}>
               {view}

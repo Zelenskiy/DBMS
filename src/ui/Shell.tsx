@@ -27,7 +27,7 @@ export function StatusBar() {
   const filtered = tab?.view === 'datasheet' && tab.filterOn && (tab.filters?.length ?? 0) > 0;
   return (
     <div className="status-bar">
-      <span className="status-text">{tab ? (status !== 'Готово' ? status : VIEW_LABEL[tab.view]) : status}</span>
+      <span className="status-text">{tab ? (status !== 'Готово' ? status : tab.kind === 'relationships' ? 'Готово' : VIEW_LABEL[tab.view]) : status}</span>
       <span className="status-right">
         {filtered && <span className="status-flag">Відфільтровано</span>}
         {tab?.kind === 'table' && (
@@ -57,7 +57,13 @@ export function DocTabs() {
   return (
     <div className="doc-tabs" role="tablist">
       {tabs.map((t) => {
-        const name = t.objectId ? (db.tables.find((x) => x.id === t.objectId)?.name ?? '?') : (t.draft?.name ?? 'Таблиця');
+        const name =
+          t.kind === 'relationships'
+            ? 'Зв’язки'
+            : t.objectId
+              ? (db.tables.find((x) => x.id === t.objectId)?.name ?? '?')
+              : (t.draft?.name ?? 'Таблиця');
+        const icon = t.kind === 'relationships' ? 'relationships' : t.view === 'design' ? 'tableDesign' : 'table';
         return (
           <div
             key={t.key}
@@ -72,7 +78,7 @@ export function DocTabs() {
             }}
             onClick={() => setState({ activeKey: t.key })}
           >
-            <Icon name={t.view === 'design' ? 'tableDesign' : 'table'} size={14} />
+            <Icon name={icon} size={14} />
             <span>{name}</span>
             <button
               className="doc-tab-close"

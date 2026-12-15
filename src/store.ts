@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { createEmptyDatabase, type TableDesign } from './data/db';
 import { loadDatabase, saveDatabase } from './data/storage';
-import type { Database, ObjectKind } from './data/types';
+import type { Database, DocKind, ObjectKind } from './data/types';
 
 export type ViewMode = 'datasheet' | 'design';
 
@@ -19,7 +19,7 @@ export interface ColumnFilter {
 
 export interface DocTab {
   key: string;
-  kind: ObjectKind;
+  kind: DocKind;
   /** Відсутній для ще не збереженого об'єкта. */
   objectId?: string;
   view: ViewMode;
@@ -117,6 +117,17 @@ export function openObject(kind: ObjectKind, objectId: string, view: ViewMode = 
   }
   const tab: DocTab = { key: `tab${++tabSeq}`, kind, objectId, view };
   setState({ tabs: [...state.tabs, tab], activeKey: tab.key, backstage: false, selectedObjectId: objectId });
+}
+
+/** Відкриває (або активує) вікно «Зв'язки». */
+export function openRelationships() {
+  const existing = state.tabs.find((t) => t.kind === 'relationships');
+  if (existing) {
+    setState({ activeKey: existing.key, backstage: false });
+    return;
+  }
+  const tab: DocTab = { key: `tab${++tabSeq}`, kind: 'relationships', view: 'design' };
+  setState({ tabs: [...state.tabs, tab], activeKey: tab.key, backstage: false });
 }
 
 export function openNewTableDesign(draft: TableDesign) {
@@ -252,7 +263,14 @@ export type CommandId =
   | 'primaryKey'
   | 'insertRows'
   | 'deleteRows'
-  | 'refresh';
+  | 'refresh'
+  | 'editRelationship'
+  | 'clearLayout'
+  | 'showTables'
+  | 'hideTable'
+  | 'directRelationships'
+  | 'allRelationships'
+  | 'closeTab';
 
 export interface CommandInfo {
   run: () => void;

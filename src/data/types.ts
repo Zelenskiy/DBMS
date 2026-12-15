@@ -72,6 +72,8 @@ export interface Relationship {
   enforceIntegrity: boolean;
   cascadeUpdate: boolean;
   cascadeDelete: boolean;
+  /** Тип об'єднання для запитів: 1 — внутрішнє, 2 — усі записи основної таблиці, 3 — усі записи пов'язаної. */
+  joinType?: 1 | 2 | 3;
 }
 
 export interface QueryDef {
@@ -100,8 +102,13 @@ export interface Database {
   queries: QueryDef[];
   forms: FormDef[];
   reports: ReportDef[];
+  /** Розташування таблиць у вікні «Зв'язки» (лише показані таблиці). */
+  relationshipLayout: Record<string, { x: number; y: number }>;
   createdAt: string;
   modifiedAt: string;
 }
 
 export type ObjectKind = 'table' | 'query' | 'form' | 'report';
+
+/** Вид вкладки документа: об'єкт бази або службове вікно. */
+export type DocKind = ObjectKind | 'relationships';

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { registerBeforeClose } from '../actions';
 import { DataError, defaultValues, deleteRows, insertRow, updateRow, validateFieldValue } from '../data/db';
+import { cascadeDeleteCount } from '../data/relationships';
 import { editText, formatValue, isNumericType, parseInput } from '../data/fieldTypes';
 import type { CellValue, FieldDef, Row, TableDef } from '../data/types';
 import { evaluate, toBool } from '../expr/evaluate';
@@ -355,13 +356,28 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
       return;
     }
     const n = rows.length;
+    const ids = rows.map((i) => visible[i]._id);
+    let cascade = 0;
+    try {
+      cascade = cascadeDeleteCount(getState().db, table.id, ids);
+    } catch (e) {
+      await alertError(e instanceof DataError ? e.message : String(e));
+      focusGrid();
+      return;
+    }
     const ok = await confirm(
-      `Ви збираєтеся видалити ${n} ${n === 1 ? 'запис' : n < 5 ? 'записи' : 'записів'}.\n\nЯкщо натиснути кнопку «Так», цю операцію видалення не можна буде скасувати.\nДійсно видалити ці записи?`,
+      cascade > 0
+        ? `Зв’язки, для яких указано каскадне видалення, призведуть до видалення ${n + cascade} записів у цій і пов’язаних таблицях (у пов’язаних таблицях — ${cascade}).\n\nДійсно видалити ці записи?`
+        : `Ви збираєтеся видалити ${n} ${n === 1 ? 'запис' : n < 5 ? 'записи' : 'записів'}.\n\nЯкщо натиснути кнопку «Так», цю операцію видалення не можна буде скасувати.\nДійсно видалити ці записи?`,
     );
     if (!ok) return;
     setEditing(null);
     setBuffer(null);
-    setDb(deleteRows(getState().db, table.id, rows.map((i) => visible[i]._id)));
+    try {
+      setDb(deleteRows(getState().db, table.id, ids));
+    } catch (e) {
+      await alertError(e instanceof DataError ? e.message : String(e));
+    }
     setSelRows([]);
     focusGrid();
   };

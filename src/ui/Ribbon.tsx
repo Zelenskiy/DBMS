@@ -1,24 +1,35 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { exportDatabase, newTable, newTableDesign, renameDatabase, switchView } from '../actions';
-import { activeTab, runCommand, setState, useAppState, useCommands, type CommandId } from '../store';
+import { activeTab, openRelationships, runCommand, setState, useAppState, useCommands, type CommandId } from '../store';
+import { prepareRelationshipsLayout } from '../views/Relationships';
 import { Icon } from './icons';
 
 const SOON = 'Буде доступно на наступних етапах розробки';
 
-type TabId = 'home' | 'create' | 'external' | 'tools' | 'design';
+type TabId = 'home' | 'create' | 'external' | 'tools' | 'design' | 'relDesign';
+
+export function showRelationships() {
+  prepareRelationshipsLayout();
+  openRelationships();
+}
 
 export function Ribbon({ onImport }: { onImport: () => void }) {
   const tab = useAppState((s) => activeTab(s));
   const isDesign = tab?.kind === 'table' && tab.view === 'design';
+  const isRel = tab?.kind === 'relationships';
   const [current, setCurrent] = useState<TabId>('home');
   const prevDesign = useRef(isDesign);
+  const prevRel = useRef(isRel);
 
-  // Контекстна вкладка «Конструктор таблиць» з'являється й активується, як в Access.
+  // Контекстні вкладки з'являються й активуються, як в Access.
   useEffect(() => {
     if (isDesign && !prevDesign.current) setCurrent('design');
     if (!isDesign && current === 'design') setCurrent('home');
+    if (isRel && !prevRel.current) setCurrent('relDesign');
+    if (!isRel && current === 'relDesign') setCurrent('home');
     prevDesign.current = isDesign;
-  }, [isDesign, current]);
+    prevRel.current = isRel;
+  }, [isDesign, isRel, current]);
 
   const tabs: { id: TabId; label: string; contextual?: string }[] = [
     { id: 'home', label: 'Основне' },
@@ -27,6 +38,7 @@ export function Ribbon({ onImport }: { onImport: () => void }) {
     { id: 'tools', label: 'Знаряддя бази даних' },
   ];
   if (isDesign) tabs.push({ id: 'design', label: 'Конструктор таблиць', contextual: 'Знаряддя таблиць' });
+  if (isRel) tabs.push({ id: 'relDesign', label: 'Конструктор зв’язків', contextual: 'Знаряддя зв’язків' });
 
   return (
     <div className="ribbon">
@@ -53,6 +65,7 @@ export function Ribbon({ onImport }: { onImport: () => void }) {
         {current === 'external' && <ExternalTab onImport={onImport} />}
         {current === 'tools' && <ToolsTab />}
         {current === 'design' && <DesignTab />}
+        {current === 'relDesign' && <RelDesignTab />}
       </div>
     </div>
   );
@@ -235,7 +248,7 @@ function ToolsTab() {
   return (
     <>
       <Group label="Зв’язки">
-        <Big icon="relationships" label="Зв’язки" disabled title={SOON} />
+        <Big icon="relationships" label="Зв’язки" onClick={showRelationships} title="Відкрити вікно «Зв’язки» (схема даних)" />
       </Group>
       <Group label="База даних">
         <Big icon="properties" label="Властивості бази" onClick={renameDatabase} />
@@ -258,6 +271,31 @@ function DesignTab() {
       </Group>
       <Group label="Зберегти">
         <Big icon="save" label="Зберегти" {...cmd('save')} />
+      </Group>
+    </>
+  );
+}
+
+function RelDesignTab() {
+  const cmd = useCmd();
+  return (
+    <>
+      <Group label="Знаряддя">
+        <Big icon="relationships" label="Змінити зв’язки" {...cmd('editRelationship')} active={false} />
+        <Stack>
+          <Small icon="clearFilter" label="Очистити макет" {...cmd('clearLayout')} />
+        </Stack>
+      </Group>
+      <Group label="Зв’язки">
+        <Big icon="table" label="Додати таблиці" {...cmd('showTables')} />
+        <Stack>
+          <Small icon="delete" label="Приховати таблицю" {...cmd('hideTable')} />
+          <Small icon="relationships" label="Прямі зв’язки" {...cmd('directRelationships')} />
+          <Small icon="relationships" label="Усі зв’язки" {...cmd('allRelationships')} />
+        </Stack>
+      </Group>
+      <Group label="Зв’язки">
+        <Big icon="close" label="Закрити" {...cmd('closeTab')} />
       </Group>
     </>
   );

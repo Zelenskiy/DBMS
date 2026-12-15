@@ -1333,3 +1333,283 @@ button {
   color: var(--muted);
   padding: 4px 24px 4px 0;
 }
+
+/* ---------------- Relationships ---------------- */
+
+.rel-view {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.rel-canvas {
+  flex: 1;
+  position: relative;
+  overflow: auto;
+  background: #fff;
+  outline: none;
+}
+
+.rel-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.rel-line .hit {
+  stroke: transparent;
+  stroke-width: 10;
+  fill: none;
+  cursor: pointer;
+}
+
+.rel-line .line {
+  stroke: #000;
+  fill: none;
+  pointer-events: none;
+}
+
+.rel-line.selected .line {
+  stroke: #0078d7;
+  stroke-width: 3.5;
+}
+
+.rel-line text {
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.rel-line text.inf {
+  font-size: 16px;
+}
+
+.rel-table {
+  position: absolute;
+  background: #fff;
+  border: 1px solid #a19f9d;
+  box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.12);
+  user-select: none;
+}
+
+.rel-table.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.rel-table-head {
+  background: #f3f2f1;
+  border-bottom: 1px solid var(--border);
+  padding: 4px 8px;
+  height: 24px;
+  font-weight: 600;
+  cursor: move;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rel-table.selected .rel-table-head {
+  background: var(--accent);
+  color: #fff;
+}
+
+.rel-table-fields {
+  padding: 3px 0;
+}
+
+.rel-field {
+  height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 6px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.rel-field:hover {
+  background: var(--select);
+}
+
+.rel-nokey {
+  width: 12px;
+  flex: none;
+}
+
+.rel-empty {
+  position: absolute;
+  left: 30px;
+  top: 30px;
+  color: var(--muted);
+}
+
+.rel-drag-ghost {
+  position: fixed;
+  z-index: 300;
+  pointer-events: none;
+  background: #fff;
+  border: 1px dashed #555;
+  padding: 1px 6px;
+}
+
+.add-tables {
+  width: 240px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+  background: #fff;
+}
+
+.add-tables-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 4px 6px 10px;
+  font-size: 14px;
+}
+
+.add-tables-tabs {
+  display: flex;
+  gap: 12px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.add-tables-tabs span {
+  padding: 4px 0;
+}
+
+.add-tables-tabs span.on {
+  border-bottom: 2px solid var(--accent);
+}
+
+.add-tables-tabs span.off {
+  color: #aaa;
+}
+
+.add-tables-list {
+  flex: 1;
+  overflow: auto;
+}
+
+.add-tables-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+}
+
+.add-tables-item:hover {
+  background: #f3f3f3;
+}
+
+.add-tables-item.selected {
+  background: var(--select);
+}
+
+.add-tables-item.shown {
+  color: var(--muted);
+}
+
+.add-tables-foot {
+  padding: 8px 10px;
+  border-top: 1px solid var(--border-light);
+}
+
+.add-tables-foot .btn {
+  width: 100%;
+}
+
+.rel-dialog {
+  max-width: 620px;
+}
+
+.rel-dialog-body {
+  display: flex;
+  gap: 14px;
+  padding: 10px 14px 14px;
+}
+
+.rel-dialog-main {
+  flex: 1;
+}
+
+.rel-pairs {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 10px;
+}
+
+.rel-pairs th {
+  font-weight: normal;
+  text-align: left;
+  padding: 0 4px 4px 0;
+}
+
+.rel-pairs th select {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+}
+
+.rel-pairs td {
+  border: 1px solid var(--grid-line);
+  padding: 0;
+}
+
+.rel-pairs td select {
+  width: 100%;
+  border: none;
+  height: 21px;
+  background: #fff;
+}
+
+.rel-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+}
+
+.rel-check.sub {
+  padding-left: 22px;
+}
+
+.rel-check.disabled {
+  color: #999;
+}
+
+.rel-kind {
+  display: flex;
+  gap: 24px;
+  margin-top: 10px;
+}
+
+.rel-dialog-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 18px;
+}
+
+.rel-join {
+  border-top: 1px solid var(--border-light);
+  padding: 8px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rel-join label {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  line-height: 1.35;
+}
+
+.rel-table-head,
+.rel-field {
+  touch-action: none;
+}

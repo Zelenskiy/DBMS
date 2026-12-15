@@ -6,16 +6,11 @@ import { evaluate, toBool, type Value } from '../expr/evaluate';
 import { ExprError } from '../expr/lexer';
 import { parseCriteria, parseExpression } from '../expr/parser';
 import { coerceValue, dateToStored, newField, newId, parseInput, storedToDate } from './fieldTypes';
+import { DataError, normKey, rowKey } from './errors';
+import { applyDelete, applyPrimaryUpdate, checkForeignKeys, fieldsInRelationships, isUniqueKey } from './relationships';
 import type { CellValue, Database, FieldDef, Row, TableDef } from './types';
 
-export class DataError extends Error {
-  constructor(
-    message: string,
-    public fieldId?: string,
-  ) {
-    super(message);
-  }
-}
+export { DataError };
 
 const now = () => new Date().toISOString();
 
@@ -31,6 +26,7 @@ export function createEmptyDatabase(name = 'База даних1'): Database {
     queries: [],
     forms: [],
     reports: [],
+    relationshipLayout: {},
     createdAt: t,
     modifiedAt: t,
   };
@@ -167,6 +163,17 @@ export function applyTableDesign(db: Database, tableId: string, design: TableDes
   validateDesign(db, design, tableId);
   const old = getTable(db, tableId);
   const warnings: string[] = [];
+  const related = fieldsInRelationships(db, tableId);
+  for (const id of related) {
+    const prev = old.fields.find((f) => f.id === id);
+    const next = design.fields.find((f) => f.id === id);
+    if (!prev) continue;
+    if (!next) throw new DataError(`Неможливо видалити поле «${prev.name}». Воно є частиною одного або кількох зв’язків. Спочатку видаліть зв’язки у вікні «Зв’язки».`, id);
+    const sizeChanged = next.type === 'number' && prev.type === 'number' && (next.numberSize ?? 'longInteger') !== (prev.numberSize ?? 'longInteger');
+    if (next.type !== prev.type || sizeChanged) {
+      throw new DataError(`Неможливо змінити тип даних або розмір поля «${prev.name}». Воно є частиною одного або кількох зв’язків.`, id);
+    }
+  }
   const oldById = new Map(old.fields.map((f) => [f.id, f]));
   const counters: Record<string, number> = {};
   const fields = design.fields.map((f) => ({ ...f, name: f.name.trim() }));
@@ -220,13 +227,12 @@ export function applyTableDesign(db: Database, tableId: string, design: TableDes
     modifiedAt: now(),
   };
   checkKeysAndIndexes(table);
-  // Зв'язки, що посилаються на вилучені поля, видаляються.
-  const relationships = db.relationships.filter(
-    (rel) =>
-      !(rel.primaryTableId === tableId && rel.primaryFieldIds.some((id) => !keep.has(id))) &&
-      !(rel.foreignTableId === tableId && rel.foreignFieldIds.some((id) => !keep.has(id))),
-  );
-  return { db: { ...replaceTable(db, table), relationships }, warnings };
+  for (const rel of db.relationships) {
+    if (rel.enforceIntegrity && rel.primaryTableId === tableId && !isUniqueKey(table, rel.primaryFieldIds)) {
+      throw new DataError('Неможливо змінити первинний ключ або індекс: на нього посилається зв’язок із забезпеченням цілісності даних. Спочатку видаліть зв’язок.');
+    }
+  }
+  return { db: replaceTable(db, table), warnings };
 }
 
 function checkKeysAndIndexes(table: TableDef) {
@@ -254,8 +260,7 @@ function checkKeysAndIndexes(table: TableDef) {
   }
 }
 
-const normKey = (v: CellValue) => (typeof v === 'string' ? 's:' + v.toLocaleLowerCase('uk') : typeof v + ':' + String(v));
-const keyOf = (_table: TableDef, r: Row, ids: string[]) => ids.map((id) => normKey(r[id] ?? null)).join('\u0001');
+const keyOf = (_table: TableDef, r: Row, ids: string[]) => rowKey(r, ids);
 
 export function renameTable(db: Database, tableId: string, name: string): Database {
   const err = validateObjectName(name);
@@ -270,6 +275,7 @@ export function deleteTable(db: Database, tableId: string): Database {
   return touch({
     ...db,
     tables: db.tables.filter((t) => t.id !== tableId),
+    relationshipLayout: Object.fromEntries(Object.entries(db.relationshipLayout ?? {}).filter(([k]) => k !== tableId)),
     relationships: db.relationships.filter((r) => r.primaryTableId !== tableId && r.foreignTableId !== tableId),
   });
 }
@@ -391,6 +397,7 @@ export function insertRow(db: Database, tableId: string, values: Record<string, 
     }
   }
   validateRow(table, row);
+  checkForeignKeys(db, table, row);
   const next: TableDef = { ...table, counters, rows: [...table.rows, row], modifiedAt: now() };
   return { db: replaceTable(db, next), row };
 }
@@ -402,15 +409,17 @@ export function updateRow(db: Database, tableId: string, rowId: string, values: 
   const row: Row = { ...table.rows[idx] };
   for (const f of table.fields) if (f.id in values && f.type !== 'autoNumber') row[f.id] = values[f.id];
   validateRow(table, row);
+  checkForeignKeys(db, table, row);
+  const before = table.rows[idx];
   const rows = table.rows.slice();
   rows[idx] = row;
-  return replaceTable(db, { ...table, rows, modifiedAt: now() });
+  const next = replaceTable(db, { ...table, rows, modifiedAt: now() });
+  return applyPrimaryUpdate(next, getTable(next, tableId), before, row);
 }
 
 export function deleteRows(db: Database, tableId: string, rowIds: string[]): Database {
-  const table = getTable(db, tableId);
-  const ids = new Set(rowIds);
-  return replaceTable(db, { ...table, rows: table.rows.filter((r) => !ids.has(r._id)), modifiedAt: now() });
+  getTable(db, tableId);
+  return touch(applyDelete(db, tableId, rowIds));
 }
 
 /** Розбирає текстові значення (за назвами полів) і додає запис — зручно для імпорту та демо-даних. */

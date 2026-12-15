@@ -76,6 +76,11 @@ export function NavPane() {
             <div
               key={t.id}
               tabIndex={0}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData('application/x-webaccess-table', t.id);
+                e.dataTransfer.effectAllowed = 'copy';
+              }}
               className={`nav-item${selected === t.id ? ' selected' : ''}`}
               onClick={() => setState({ selectedObjectId: t.id })}
               onDoubleClick={() => openObject('table', t.id, 'datasheet')}
