@@ -1,0 +1,13 @@
+{
+  "name": "WebAccess — система керування базами даних",
+  "short_name": "WebAccess",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#f3f2f1",
+  "theme_color": "#a4373a",
+  "lang": "uk",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

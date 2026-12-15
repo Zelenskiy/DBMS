@@ -57,7 +57,7 @@ let state: AppState = {
   activeKey: null,
   selectedObjectId: null,
   backstage: false,
-  navCollapsed: false,
+  navCollapsed: typeof window !== 'undefined' && window.innerWidth < 768,
   statusText: 'Готово',
 };
 
@@ -105,7 +105,10 @@ export function useAppState<T>(selector: (s: AppState) => T): T {
 
 let tabSeq = 0;
 
+const narrow = () => typeof window !== 'undefined' && window.innerWidth < 768;
+
 export function openObject(kind: ObjectKind, objectId: string, view: ViewMode = 'datasheet') {
+  if (narrow()) state = { ...state, navCollapsed: true };
   const existing = state.tabs.find((t) => t.kind === kind && t.objectId === objectId);
   if (existing) {
     setState({
@@ -211,15 +214,15 @@ export function showDialog(req: Omit<DialogRequest, 'id' | 'resolve'>): Promise<
   });
 }
 
-export function alertError(message: string, title = 'Microsoft Access') {
+export function alertError(message: string, title = 'WebAccess') {
   return showDialog({ title, message, icon: 'error', buttons: [{ label: 'OK', value: 'ok', primary: true }] });
 }
 
-export function alertInfo(message: string, title = 'Microsoft Access') {
+export function alertInfo(message: string, title = 'WebAccess') {
   return showDialog({ title, message, icon: 'info', buttons: [{ label: 'OK', value: 'ok', primary: true }] });
 }
 
-export async function confirm(message: string, title = 'Microsoft Access', icon: DialogRequest['icon'] = 'warning') {
+export async function confirm(message: string, title = 'WebAccess', icon: DialogRequest['icon'] = 'warning') {
   const r = await showDialog({
     title,
     message,

@@ -105,7 +105,7 @@ export async function saveDesign(tabKey: string): Promise<boolean> {
       design = { ...design, name };
       if (design.primaryKey.length === 0) {
         const r = await showDialog({
-          title: 'Microsoft Access',
+          title: 'WebAccess',
           icon: 'warning',
           message:
             'Первинний ключ не визначено.\n\nХоча первинний ключ не є обов’язковим, його настійно рекомендується визначити. Він потрібен для створення зв’язків між цією таблицею та іншими таблицями в базі даних.\n\nСтворити первинний ключ зараз?',
@@ -152,7 +152,7 @@ export async function switchView(view: ViewMode, tabKey = getState().activeKey) 
   const tab = getState().tabs.find((t) => t.key === tabKey);
   if (!tab || tab.view === view || tab.kind !== 'table') return;
   if (tab.view === 'design' && tab.dirty) {
-    const ok = await confirm('Спочатку потрібно зберегти таблицю.\n\nЗберегти зараз?', 'Microsoft Access', 'question');
+    const ok = await confirm('Спочатку потрібно зберегти таблицю.\n\nЗберегти зараз?', 'WebAccess', 'question');
     if (!ok || !(await saveDesign(tab.key))) return;
   }
   if (tab.view === 'datasheet') {
@@ -174,7 +174,7 @@ export async function requestCloseTab(key: string): Promise<boolean> {
   if (tab.view === 'design' && tab.dirty) {
     const name = tab.draft?.name ?? '';
     const r = await showDialog({
-      title: 'Microsoft Access',
+      title: 'WebAccess',
       icon: 'warning',
       message: `Зберегти зміни до структури таблиці «${name}»?`,
       buttons: [

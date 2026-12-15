@@ -21,8 +21,11 @@ import {
 } from '../store';
 import { ContextMenu, type MenuState } from '../ui/ContextMenu';
 import { Icon } from '../ui/icons';
+import { isCoarsePointer } from '../ui/touch';
 
 const NEW = '__new__';
+/** Порожній рядок «*», що з'являється під новим записом, щойно в нього почали вводити дані. */
+const NEW2 = '__new2__';
 const ROW_H = 21;
 
 interface Buffer {
@@ -102,7 +105,11 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
   const orderRef = useRef<{ key: string; ids: string[] }>({ key: '', ids: [] });
   const [pos, setPos] = useState<Pos>({ row: 0, col: 0 });
   const [buffer, setBuffer] = useState<Buffer | null>(null);
-  const [editing, setEditing] = useState<{ text: string; original: string } | null>(null);
+  /** auto — поле введення показано автоматично (сенсорний екран) і не отримує фокус програмно. */
+  const [editingRaw, setEditing] = useState<{ text: string; original: string; cell: string; auto?: boolean } | null>(null);
+  const coarse = useMemo(isCoarsePointer, []);
+  // Редагування належить конкретній клітинці; після переходу на іншу воно вже не діє.
+  const editing = editingRaw && editingRaw.cell === `${pos.row}:${pos.col}` ? editingRaw : null;
   const [selRows, setSelRows] = useState<number[]>([]);
   const [widths, setWidths] = useState<Record<string, number>>({});
   const [menu, setMenu] = useState<MenuState | null>(null);
@@ -131,8 +138,9 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
   }, [table, sort, filters, filterOn, refreshTick]);
 
   const newRowIndex = visible.length;
-  const totalRows = visible.length + 1;
-  const rowIdAt = (i: number) => (i >= visible.length ? NEW : visible[i]._id);
+  const newPending = (buffer?.rowId === NEW && buffer.dirty) || (pos.row === newRowIndex && !!editing && editing.text !== editing.original);
+  const totalRows = visible.length + 1 + (newPending ? 1 : 0);
+  const rowIdAt = (i: number) => (i < visible.length ? visible[i]._id : i === newRowIndex ? NEW : NEW2);
   const rowAt = (i: number): Row | null => (i < visible.length ? visible[i] : null);
 
   const newDefaults = useMemo(() => defaultValues(table), [table]);
@@ -140,7 +148,7 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
   const valueAt = (i: number, f: FieldDef): CellValue => {
     const id = rowIdAt(i);
     if (buffer && buffer.rowId === id && f.id in buffer.values) return buffer.values[f.id];
-    if (id === NEW) return null;
+    if (id === NEW || id === NEW2) return null;
     return rowAt(i)![f.id] ?? null;
   };
 
@@ -163,8 +171,19 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
   }, [active, pos.col, fields]);
 
   useEffect(() => {
-    if (editing) inputRef.current?.focus();
+    if (editing && !editing.auto) inputRef.current?.focus();
   }, [editing]);
+
+  // На сенсорному екрані поточна клітинка одразу стає полем введення:
+  // повторний дотик до неї відкриває екранну клавіатуру (програмний фокус її не відкриває).
+  useEffect(() => {
+    if (!coarse || !active || editing) return;
+    const f = fields[pos.col];
+    if (!f || f.type === 'autoNumber' || f.type === 'yesNo') return;
+    const text = editText(f, valueAt(pos.row, f));
+    setEditing({ text, original: text, cell: `${pos.row}:${pos.col}`, auto: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coarse, active, editing, pos, buffer, table]);
 
   const focusGrid = () => gridRef.current?.focus({ preventScroll: true });
 
@@ -297,7 +316,7 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
       return;
     }
     const current = editText(f, valueAt(pos.row, f));
-    setEditing({ text: initial ?? current, original: current });
+    setEditing({ text: initial ?? current, original: current, cell: `${pos.row}:${pos.col}` });
   };
 
   const setCellValue = (row: number, f: FieldDef, value: CellValue) => {
@@ -314,7 +333,7 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
     }
     const f = fields[col];
     const v = valueAt(row, f);
-    const base = row === newRowIndex && !(buffer?.rowId === NEW) ? newDefaults[f.id] : v;
+    const base = row >= newRowIndex && buffer?.rowId !== rowIdAt(row) ? newDefaults[f.id] : v;
     setCellValue(row, f, !(base === true));
   };
 
@@ -593,12 +612,12 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
 
   const sortDir = (f: FieldDef) => sort.find((s) => s.fieldId === f.id)?.dir;
   const filtered = (f: FieldDef) => filterOn && filters.some((x) => x.fieldId === f.id);
-  const editingRowId = buffer?.dirty ? buffer.rowId : editing ? rowIdAt(pos.row) : null;
+  const editingRowId = buffer?.dirty ? buffer.rowId : editing && editing.text !== editing.original ? rowIdAt(pos.row) : null;
 
   const renderCell = (i: number, f: FieldDef, col: number) => {
     const isCur = pos.row === i && pos.col === col;
-    const isNewRow = i === newRowIndex;
-    const newPristine = isNewRow && !(buffer?.rowId === NEW);
+    const isNewRow = i >= newRowIndex;
+    const newPristine = isNewRow && buffer?.rowId !== rowIdAt(i);
     let content: React.ReactNode;
     if (isCur && editing) {
       content = (
@@ -606,7 +625,7 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
           ref={inputRef}
           className="cell-input"
           value={editing.text}
-          onChange={(e) => setEditing({ ...editing, text: e.target.value })}
+          onChange={(e) => setEditing({ ...editing, text: e.target.value, auto: false })}
           onKeyDown={onInputKey}
           aria-label={f.name}
         />
@@ -622,8 +641,8 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
           aria-label={f.name}
         />
       );
-    } else if (f.type === 'autoNumber' && (newPristine || (isNewRow && buffer?.rowId === NEW))) {
-      content = <span className="placeholder">{isNewRow && buffer?.rowId === NEW ? '' : '(Новий)'}</span>;
+    } else if (f.type === 'autoNumber' && isNewRow) {
+      content = <span className="placeholder">{newPristine && !(isCur && editing) ? '(Новий)' : ''}</span>;
     } else if (newPristine) {
       content = <span className="placeholder">{formatValue(f, newDefaults[f.id] ?? null)}</span>;
     } else {
@@ -709,7 +728,7 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
           <tbody>
             {Array.from({ length: totalRows }, (_, i) => {
               const id = rowIdAt(i);
-              const isNewRow = i === newRowIndex;
+              const isNewRow = i >= newRowIndex;
               const marker = editingRowId === id ? '✎' : pos.row === i ? '▶' : isNewRow ? '*' : '';
               return (
                 <tr key={id === NEW ? NEW : id} className={`${selRows.includes(i) ? 'row-selected ' : ''}${pos.row === i ? 'cur-row' : ''}`} style={{ height: ROW_H }}>
@@ -898,7 +917,7 @@ function FilterPopup({
     <div
       className="filter-popup"
       ref={ref}
-      style={{ left: Math.min(x, window.innerWidth - 270), top: Math.min(y, window.innerHeight - 420) }}
+      style={{ left: Math.max(4, Math.min(x, window.innerWidth - Math.min(300, window.innerWidth - 16) - 8)), top: Math.max(4, Math.min(y, window.innerHeight - 440)) }}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
       <button className={sortDir === 'asc' ? 'on' : ''} onClick={() => onSort('asc')}>

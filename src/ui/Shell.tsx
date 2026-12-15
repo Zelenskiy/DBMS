@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { exportDatabase, newDatabase, newTable, renameDatabase, requestCloseTab, saveActive, switchView } from '../actions';
 import { activeTab, setState, useAppState, useDialogs, type DialogRequest } from '../store';
 import { AccessLogo, Icon } from './icons';
+import { fullscreenSupported, toggleFullscreen, useIsFullscreen } from './Splash';
 
 export function TitleBar() {
   const dbName = useAppState((s) => s.db.name);
+  const fs = useIsFullscreen();
   return (
     <div className="title-bar">
       <div className="qat">
@@ -15,6 +17,11 @@ export function TitleBar() {
       </div>
       <div className="title-text">{dbName} : База даних - WebAccess</div>
       <div className="title-user">Вебверсія</div>
+      {fullscreenSupported() && (
+        <button className="fs-toggle" onClick={toggleFullscreen} title={fs ? 'Вийти з повноекранного режиму' : 'Повноекранний режим'}>
+          {fs ? '🗗' : '⛶'}
+        </button>
+      )}
     </div>
   );
 }
@@ -35,7 +42,6 @@ export function StatusBar() {
             <button
               className={`status-view${tab.view === 'datasheet' ? ' on' : ''}`}
               title="Режим таблиці"
-              disabled={!tab.objectId}
               onClick={() => switchView('datasheet')}
             >
               <Icon name="datasheetView" size={14} />

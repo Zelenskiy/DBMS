@@ -140,7 +140,7 @@ function ViewGroup() {
       <div className="rb-split" ref={ref}>
         <button
           className="rb-big rb-split-main"
-          disabled={!enabled || (!tab?.objectId && other === 'datasheet')}
+          disabled={!enabled}
           onClick={() => switchView(other)}
           title={other === 'design' ? 'Конструктор' : 'Режим таблиці'}
         >
@@ -152,7 +152,6 @@ function ViewGroup() {
         {open && (
           <div className="dropdown-menu">
             <button
-              disabled={!tab?.objectId}
               onClick={() => {
                 setOpen(false);
                 switchView('datasheet');

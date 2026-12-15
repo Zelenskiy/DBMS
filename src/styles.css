@@ -690,6 +690,8 @@ button {
 
 .ds-nav {
   flex: none;
+  white-space: nowrap;
+  overflow-x: auto;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -1612,4 +1614,339 @@ button {
 .rel-table-head,
 .rel-field {
   touch-action: none;
+}
+
+/* ---------------- Сенсорні екрани та вузькі екрани ---------------- */
+
+.nav-backdrop {
+  display: none;
+}
+
+.app {
+  height: 100dvh;
+}
+
+@media (pointer: coarse) {
+  .ds-table td,
+  .design-grid td {
+    height: 34px;
+  }
+
+  .design-grid td input,
+  .design-grid td select {
+    height: 33px;
+    font-size: 15px;
+  }
+
+  .cell-input {
+    font-size: 16px; /* iOS не збільшує масштаб під час введення, якщо шрифт ≥ 16px */
+  }
+
+  .ds-table input[type='checkbox'] {
+    width: 20px;
+    height: 20px;
+  }
+
+  .nav-item,
+  .add-tables-item {
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+
+  .context-menu button,
+  .dropdown-menu button,
+  .filter-popup > button {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .fp-list label {
+    padding: 7px 6px;
+  }
+
+  .props-row {
+    height: 34px;
+  }
+
+  .props-row input,
+  .props-row select {
+    font-size: 15px;
+  }
+
+  .ds-nav {
+    height: 40px;
+  }
+
+  .ds-nav button {
+    font-size: 14px;
+    padding: 6px 8px;
+  }
+
+  .ds-nav-pos,
+  .ds-search {
+    height: 28px;
+    font-size: 15px;
+  }
+
+  .doc-tabs {
+    height: 34px;
+  }
+
+  .doc-tab-close {
+    width: 28px;
+    height: 28px;
+  }
+
+  .rel-field {
+    height: 20px;
+  }
+
+  .dialog-input input,
+  .fp-criteria input,
+  .nav-search input {
+    font-size: 16px;
+  }
+
+  .btn {
+    padding: 8px 14px;
+  }
+
+  .col-resizer {
+    width: 14px;
+    right: -7px;
+  }
+}
+
+@media (max-width: 767px) {
+  .title-user {
+    display: none;
+  }
+
+  .title-text {
+    font-size: 11px;
+  }
+
+  .ribbon-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ribbon-tab {
+    white-space: nowrap;
+    flex: none;
+  }
+
+  .ribbon-body {
+    height: 88px;
+    margin: 0 2px 2px;
+  }
+
+  .rb-big {
+    min-width: 48px;
+    font-size: 11px;
+  }
+
+  .workspace {
+    position: relative;
+  }
+
+  .nav-pane:not(.collapsed) {
+    position: absolute;
+    z-index: 40;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: min(300px, 82vw);
+    box-shadow: 4px 0 16px rgba(0, 0, 0, 0.25);
+  }
+
+  .nav-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 39;
+    background: rgba(0, 0, 0, 0.25);
+  }
+
+  .nav-pane.collapsed {
+    width: 30px;
+  }
+
+  .design-props {
+    height: 45%;
+  }
+
+  .props-panel {
+    width: 100%;
+    max-width: none;
+    border-right: none;
+  }
+
+  .props-help {
+    display: none;
+  }
+
+  .dialog {
+    min-width: 0;
+    width: calc(100vw - 24px);
+  }
+
+  .dialog-input {
+    min-width: 0;
+  }
+
+  .filter-popup {
+    width: min(300px, calc(100vw - 16px));
+  }
+
+  .add-tables {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 30;
+    width: min(260px, 80vw);
+    box-shadow: -4px 0 16px rgba(0, 0, 0, 0.2);
+  }
+
+  .rel-view {
+    position: relative;
+  }
+
+  .rel-dialog-body {
+    flex-direction: column;
+  }
+
+  .rel-dialog-buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding-top: 0;
+  }
+
+  .backstage-side {
+    width: 112px;
+  }
+
+  .backstage-side button {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+
+  .backstage-main {
+    padding: 16px;
+  }
+
+  .bs-tile {
+    width: 140px;
+  }
+
+  .ds-search {
+    width: 80px;
+  }
+
+  .ds-sep {
+    width: 4px;
+  }
+}
+
+/* ---------------- Заставка ---------------- */
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.splash-card {
+  width: min(460px, 92vw);
+  padding: 36px 32px 28px;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+}
+
+.splash-logo {
+  background: #fff;
+  width: 96px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  margin-bottom: 22px;
+}
+
+.splash-name {
+  font-size: 34px;
+  font-weight: 300;
+}
+
+.splash-sub {
+  opacity: 0.85;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.splash-progress {
+  margin-top: 34px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+  position: relative;
+}
+
+.splash-progress span {
+  position: absolute;
+  height: 100%;
+  width: 30%;
+  background: #fff;
+  animation: splash-move 0.9s ease-in-out infinite;
+}
+
+@keyframes splash-move {
+  from {
+    left: -30%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+.splash-hint {
+  margin-top: 28px;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: splash-blink 1.6s ease-in-out infinite;
+}
+
+.splash-hint small {
+  font-size: 12px;
+  opacity: 0.85;
+  animation: none;
+}
+
+@keyframes splash-blink {
+  50% {
+    opacity: 0.65;
+  }
+}
+
+.fs-toggle {
+  background: none;
+  border: none;
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 2px;
+  font-size: 14px;
+}
+
+.fs-toggle:hover {
+  background: rgba(255, 255, 255, 0.2);
 }

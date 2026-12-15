@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { copyTableInteractive, deleteObjectInteractive, newTable, newTableDesign, renameObjectInteractive } from '../actions';
 import { openObject, setState, useAppState } from '../store';
 import { ContextMenu, type MenuState } from './ContextMenu';
@@ -11,6 +11,7 @@ export function NavPane() {
   const [search, setSearch] = useState('');
   const [groupOpen, setGroupOpen] = useState(true);
   const [menu, setMenu] = useState<MenuState | null>(null);
+  const lastPointer = useRef('mouse');
 
   if (collapsed) {
     return (
@@ -41,6 +42,8 @@ export function NavPane() {
     });
 
   return (
+    <>
+    <div className="nav-backdrop" onClick={() => setState({ navCollapsed: true })} />
     <div className="nav-pane">
       <div className="nav-header">
         <span>Усі об’єкти Access</span>
@@ -82,7 +85,12 @@ export function NavPane() {
                 e.dataTransfer.effectAllowed = 'copy';
               }}
               className={`nav-item${selected === t.id ? ' selected' : ''}`}
-              onClick={() => setState({ selectedObjectId: t.id })}
+              onPointerDown={(e) => (lastPointer.current = e.pointerType)}
+              onClick={() => {
+                setState({ selectedObjectId: t.id });
+                // на сенсорному екрані таблиця відкривається одним дотиком
+                if (lastPointer.current === 'touch') openObject('table', t.id, 'datasheet');
+              }}
               onDoubleClick={() => openObject('table', t.id, 'datasheet')}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') openObject('table', t.id, e.ctrlKey ? 'design' : 'datasheet');
@@ -104,5 +112,6 @@ export function NavPane() {
       </div>
       <ContextMenu menu={menu} onClose={() => setMenu(null)} />
     </div>
+    </>
   );
 }

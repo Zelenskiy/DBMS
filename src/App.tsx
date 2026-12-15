@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Splash } from './ui/Splash';
 import { importDatabaseFile, newTable, newTableDesign, requestCloseTab, saveActive } from './actions';
 import { getState, useAppState } from './store';
 import { NavPane } from './ui/NavPane';
@@ -12,6 +13,7 @@ import { TableDesignView } from './views/TableDesign';
 export default function App() {
   const backstage = useAppState((s) => s.backstage);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [splash, setSplash] = useState(true);
   const openImport = () => fileRef.current?.click();
 
   useEffect(() => {
@@ -43,6 +45,7 @@ export default function App() {
       <StatusBar />
       {backstage && <Backstage onImport={openImport} />}
       <Dialogs />
+      {splash && <Splash onDone={() => setSplash(false)} />}
       <input
         ref={fileRef}
         type="file"

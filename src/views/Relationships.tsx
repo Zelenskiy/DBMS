@@ -101,7 +101,7 @@ export function RelationshipsView({ tab, active }: { tab: DocTab; active: boolea
   const allRelationships = () => addTables(db.relationships.flatMap((r) => [r.primaryTableId, r.foreignTableId]));
 
   const clearLayout = async () => {
-    if (!(await confirm('Очистити макет вікна «Зв’язки»?\n\nЗв’язки між таблицями не буде видалено, з макета буде прибрано лише таблиці.', 'Microsoft Access', 'question')))
+    if (!(await confirm('Очистити макет вікна «Зв’язки»?\n\nЗв’язки між таблицями не буде видалено, з макета буде прибрано лише таблиці.', 'WebAccess', 'question')))
       return;
     setDb({ ...getState().db, relationshipLayout: {} });
     setSelTable(null);
