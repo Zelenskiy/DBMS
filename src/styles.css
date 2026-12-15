@@ -1950,3 +1950,138 @@ button {
 .fs-toggle:hover {
   background: rgba(255, 255, 255, 0.2);
 }
+
+/* ---------------- Побудовник виразів ---------------- */
+
+.expr-builder {
+  width: min(680px, calc(100vw - 24px));
+  max-width: none;
+}
+
+.eb-body {
+  padding: 10px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eb-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.eb-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.eb-hint small {
+  color: var(--muted);
+}
+
+.eb-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.eb-text {
+  height: 80px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  padding: 4px 6px;
+  font-family: Consolas, 'Cascadia Mono', monospace;
+  font-size: 14px;
+}
+
+.eb-lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr;
+  gap: 8px;
+}
+
+.eb-list {
+  border: 1px solid var(--border);
+  height: 200px;
+  overflow: auto;
+}
+
+.eb-list-title {
+  position: sticky;
+  top: 0;
+  background: #f3f3f3;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--muted);
+}
+
+.eb-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 6px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.eb-item:hover {
+  background: #f0f0f0;
+}
+
+.eb-item.on {
+  background: var(--select);
+}
+
+.eb-add {
+  border: none;
+  background: none;
+  color: var(--muted);
+  padding: 0 4px;
+  visibility: hidden;
+}
+
+.eb-item:hover .eb-add {
+  visibility: visible;
+}
+
+@media (pointer: coarse) {
+  .eb-add {
+    visibility: visible;
+    font-size: 18px;
+  }
+  .eb-item {
+    padding: 8px 6px;
+  }
+}
+
+@media (max-width: 767px) {
+  .eb-lists {
+    grid-template-columns: 1fr 1fr;
+  }
+  .eb-list:last-child {
+    grid-column: 1 / -1;
+  }
+  .eb-list {
+    height: 150px;
+  }
+}
+
+.props-row .prop-build {
+  flex: none;
+  width: 24px;
+  border: none;
+  border-left: 1px solid var(--grid-line);
+  background: #f8f8f8;
+  padding: 0;
+}
+
+.props-row .prop-build:hover {
+  background: var(--hover);
+}
+
+.ds-table th.col-selected,
+.ds-table td.cell.col-selected:not(.current) {
+  background: var(--select);
+}

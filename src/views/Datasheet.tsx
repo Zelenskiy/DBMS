@@ -111,6 +111,7 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
   // Редагування належить конкретній клітинці; після переходу на іншу воно вже не діє.
   const editing = editingRaw && editingRaw.cell === `${pos.row}:${pos.col}` ? editingRaw : null;
   const [selRows, setSelRows] = useState<number[]>([]);
+  const [selCols, setSelCols] = useState<number[]>([]);
   const [widths, setWidths] = useState<Record<string, number>>({});
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [filterMenu, setFilterMenu] = useState<{ fieldId: string; x: number; y: number } | null>(null);
@@ -288,7 +289,10 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
       } else if (!(await commitCell())) return;
       // після вставлення нового запису він стає останнім видимим рядком
       setPos(t);
-      if (!opts.keepSelection) setSelRows([]);
+      if (!opts.keepSelection) {
+        setSelRows([]);
+        setSelCols([]);
+      }
       requestAnimationFrame(() => scrollIntoView(t));
       focusGrid();
     } finally {
@@ -339,12 +343,17 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
 
   /* --- Команди стрічки --- */
 
-  const setSort = (dir: 'asc' | 'desc' | null, col = pos.col) => {
-    const f = fields[col];
-    if (!f) return;
+  /**
+   * Сортування за поточним стовпцем або за кількома виділеними:
+   * спочатку за найлівішим, далі за наступними (як в Access).
+   */
+  const setSort = (dir: 'asc' | 'desc' | null, col?: number) => {
+    const cols = col !== undefined ? [col] : selCols.length ? [...selCols].sort((a, b) => a - b) : [pos.col];
+    const ids = cols.map((c) => fields[c]?.id).filter(Boolean) as string[];
+    if (!ids.length) return;
     commitRow().then((ok) => {
       if (!ok) return;
-      updateTab(tab.key, { sort: dir ? [{ fieldId: f.id, dir }] : [] });
+      updateTab(tab.key, { sort: dir ? ids.map((fieldId) => ({ fieldId, dir })) : [] });
     });
   };
 
@@ -653,7 +662,7 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
       <td
         key={f.id}
         data-pos={`${i}:${col}`}
-        className={`cell${isCur ? ' current' : ''}${isCur && editing ? ' editing' : ''}`}
+        className={`cell${isCur ? ' current' : ''}${isCur && editing ? ' editing' : ''}${selCols.includes(col) ? ' col-selected' : ''}`}
         style={{ textAlign: align }}
         onMouseDown={(e) => {
           if (e.button !== 0 || (isCur && editing)) return;
@@ -698,7 +707,19 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
                 <th
                   key={f.id}
                   data-col={col}
-                  className={pos.col === col ? 'cur-col' : ''}
+                  className={`${pos.col === col ? 'cur-col' : ''}${selCols.includes(col) ? ' col-selected' : ''}`}
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest('.th-drop, .col-resizer')) return;
+                    // клік по заголовку виділяє стовпець; Shift — діапазон стовпців
+                    if (e.shiftKey && selCols.length) {
+                      const a = Math.min(selCols[0], col);
+                      const b = Math.max(selCols[0], col);
+                      setSelCols(Array.from({ length: b - a + 1 }, (_, k) => a + k));
+                    } else {
+                      moveTo({ row: pos.row, col }).then(() => setSelCols([col]));
+                    }
+                    focusGrid();
+                  }}
                   onContextMenu={(e) => {
                     e.preventDefault();
                     headerMenu(col, e.clientX, e.clientY);

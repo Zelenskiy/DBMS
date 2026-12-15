@@ -330,7 +330,7 @@ export function defaultValues(table: TableDef): Record<string, CellValue> {
 export function validateFieldValue(field: FieldDef, value: CellValue): string | null {
   const empty = value === null || value === undefined;
   if (field.required && field.type !== 'autoNumber' && (empty || (value === '' && !field.allowZeroLength))) {
-    return `Поле «${field.name}» не може містити значення Null, оскільки для властивості «Обов’язкове» встановлено значення «Так». Введіть значення в це поле.`;
+    return `Поле «${field.name}» не може містити значення Null, оскільки для властивості «Обов’язкове поле» встановлено значення «Так». Введіть значення в це поле.`;
   }
   if (value === '' && !field.allowZeroLength) {
     return `Поле «${field.name}» не може бути рядком нульової довжини.`;

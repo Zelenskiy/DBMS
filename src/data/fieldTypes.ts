@@ -15,10 +15,10 @@ export const dataTypeLabel = (t: DataType) => DATA_TYPES.find((d) => d.type === 
 export const NUMBER_SIZES: { size: NumberSize; label: string; min: number; max: number; integer: boolean }[] = [
   { size: 'byte', label: 'Байт', min: 0, max: 255, integer: true },
   { size: 'integer', label: 'Ціле число', min: -32768, max: 32767, integer: true },
-  { size: 'longInteger', label: 'Довге ціле', min: -2147483648, max: 2147483647, integer: true },
-  { size: 'single', label: 'Одинарна точність', min: -3.4e38, max: 3.4e38, integer: false },
-  { size: 'double', label: 'Подвійна точність', min: -Number.MAX_VALUE, max: Number.MAX_VALUE, integer: false },
-  { size: 'decimal', label: 'Десяткове', min: -1e28, max: 1e28, integer: false },
+  { size: 'longInteger', label: 'Довге ціле число', min: -2147483648, max: 2147483647, integer: true },
+  { size: 'single', label: 'Одинарне значення', min: -3.4e38, max: 3.4e38, integer: false },
+  { size: 'double', label: 'Подвійне значення', min: -Number.MAX_VALUE, max: Number.MAX_VALUE, integer: false },
+  { size: 'decimal', label: 'Десяткове число', min: -1e28, max: 1e28, integer: false },
 ];
 
 export const NUMBER_FORMATS = [

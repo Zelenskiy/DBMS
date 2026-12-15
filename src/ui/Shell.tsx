@@ -208,8 +208,9 @@ function Dialog({ d }: { d: DialogRequest }) {
   const [input, setInput] = useState(d.input?.value ?? '');
   const inputRef = useRef<HTMLInputElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
+  // елемент, який мав фокус до появи діалогу (запам'ятовуємо під час першого рендера)
+  const [prev] = useState(() => document.activeElement as HTMLElement | null);
   useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
     if (inputRef.current) {
       inputRef.current.focus();
       inputRef.current.select();
@@ -218,7 +219,7 @@ function Dialog({ d }: { d: DialogRequest }) {
     return () => {
       if (prev && prev.isConnected) setTimeout(() => prev.focus({ preventScroll: true }), 0);
     };
-  }, []);
+  }, [prev]);
   const cancelValue = d.buttons.find((b) => b.value === 'cancel' || b.value === 'no')?.value ?? d.buttons[0].value;
   const primary = d.buttons.find((b) => b.primary) ?? d.buttons[0];
   return (

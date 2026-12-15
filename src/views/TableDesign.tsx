@@ -5,6 +5,7 @@ import { applyTypeDefaults, DATA_TYPES, formatOptions, newField, NUMBER_SIZES } 
 import type { DataType, FieldDef, IndexedMode, NumberSize } from '../data/types';
 import { confirm, getState, setCommands, updateTab, type DocTab } from '../store';
 import { Icon } from '../ui/icons';
+import { ExpressionBuilder } from '../ui/ExpressionBuilder';
 
 const MIN_ROWS = 20;
 
@@ -284,6 +285,7 @@ function FieldProperties({
 }) {
   const t = field.type;
   const rows: ReactNode[] = [];
+  const [builder, setBuilder] = useState<{ key: keyof FieldDef; mode: 'criteria' | 'expression' } | null>(null);
   const row = (key: string, label: string, control: ReactNode) =>
     rows.push(
       <div className="props-row" key={key} onFocus={() => onFocusProp(key)}>
@@ -291,8 +293,19 @@ function FieldProperties({
         {control}
       </div>,
     );
-  const text = (key: keyof FieldDef, label: string) =>
-    row(key, label, <input id={`p-${key}`} value={String(field[key] ?? '')} onChange={(e) => onChange({ [key]: e.target.value })} />);
+  const text = (key: keyof FieldDef, label: string, builder?: 'criteria' | 'expression') =>
+    row(
+      key,
+      label,
+      <>
+        <input id={`p-${key}`} value={String(field[key] ?? '')} onChange={(e) => onChange({ [key]: e.target.value })} />
+        {builder && (
+          <button className="prop-build" title="Побудовник виразів" aria-label={`Побудовник виразів: ${label}`} onClick={() => setBuilder({ key, mode: builder })}>
+            …
+          </button>
+        )}
+      </>,
+    );
   const yesNo = (key: 'required' | 'allowZeroLength', label: string, disabled = false) =>
     row(
       key,
@@ -331,7 +344,7 @@ function FieldProperties({
     );
   }
   if (t === 'autoNumber') {
-    row('numberSize', 'Розмір поля', <input id="p-numberSize" value="Довге ціле" readOnly />);
+    row('numberSize', 'Розмір поля', <input id="p-numberSize" value="Довге ціле число" readOnly />);
     row('newValues', 'Нові значення', <input id="p-newValues" value="Збільшення" readOnly />);
   }
   const fmts = formatOptions(t);
@@ -351,13 +364,13 @@ function FieldProperties({
   if (t === 'number' || t === 'currency') {
     row(
       'decimalPlaces',
-      'Кількість десяткових знаків',
+      'Кількість знаків після коми',
       <select
         id="p-decimalPlaces"
         value={String(field.decimalPlaces ?? 'auto')}
         onChange={(e) => onChange({ decimalPlaces: e.target.value === 'auto' ? 'auto' : Number(e.target.value) })}
       >
-        <option value="auto">Авто</option>
+        <option value="auto">Автоматично</option>
         {Array.from({ length: 16 }, (_, i) => (
           <option key={i} value={i}>
             {i}
@@ -368,11 +381,11 @@ function FieldProperties({
   }
   text('caption', 'Підпис');
   if (t !== 'autoNumber') {
-    text('defaultValue', 'Значення за замовчуванням');
-    text('validationRule', 'Правило перевірки');
+    text('defaultValue', 'Значення за промовчанням', 'expression');
+    text('validationRule', 'Правило перевірки', 'criteria');
     text('validationText', 'Текст перевірки');
   }
-  if (t !== 'autoNumber' && t !== 'yesNo') yesNo('required', 'Обов’язкове', isKey);
+  if (t !== 'autoNumber' && t !== 'yesNo') yesNo('required', 'Обов’язкове поле', isKey);
   if (t === 'shortText' || t === 'longText') yesNo('allowZeroLength', 'Дозволити нульову довжину');
   {
     row(
@@ -387,5 +400,20 @@ function FieldProperties({
       </select>,
     );
   }
-  return <div className="props-table">{rows}</div>;
+  return (
+    <div className="props-table">
+      {rows}
+      {builder && (
+        <ExpressionBuilder
+          initial={String(field[builder.key] ?? '')}
+          mode={builder.mode}
+          onOk={(v) => {
+            onChange({ [builder.key]: v });
+            setBuilder(null);
+          }}
+          onCancel={() => setBuilder(null)}
+        />
+      )}
+    </div>
+  );
 }

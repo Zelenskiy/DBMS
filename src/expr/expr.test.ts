@@ -27,6 +27,8 @@ describe('criteria with implicit operand', () => {
     expect(crit('Like "???"', 'abcd')).toBe(false);
     expect(crit('Like "[A-C]#"', 'b7')).toBe(true);
     expect(crit('Not Like "*x*"', 'abc')).toBe(true);
+    expect(crit('Схоже "*LAZ*"', 'CityLAZ-12')).toBe(true);
+    expect(crit('Not Схоже "*LAZ*"', 'Богдан')).toBe(true);
     expect(crit('In ("a","b")', 'B')).toBe(true);
     expect(crit('Not In (1,2)', 3)).toBe(true);
     expect(crit('Is Null', null)).toBe(true);

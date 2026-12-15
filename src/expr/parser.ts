@@ -19,6 +19,9 @@ export type Node =
 
 const CMP_OPS = new Set(['=', '<>', '<', '>', '<=', '>=']);
 
+/** Українські відповідники ключових слів, як в українській версії Access («Схоже» замість Like). */
+const KW_ALIASES: Record<string, string> = { схоже: 'like' };
+
 class Parser {
   private i = 0;
   constructor(
@@ -34,7 +37,9 @@ class Parser {
   }
   private isKw(word: string, offset = 0): boolean {
     const t = this.peek(offset);
-    return t.type === 'ident' && !t.bracketed && t.value.toLowerCase() === word;
+    if (t.type !== 'ident' || t.bracketed) return false;
+    const w = t.value.toLowerCase();
+    return w === word || KW_ALIASES[w] === word;
   }
   private acceptKw(word: string): boolean {
     if (this.isKw(word)) {
@@ -87,7 +92,8 @@ class Parser {
     const t = this.peek(offset);
     if (t.type === 'op' && CMP_OPS.has(t.value)) return true;
     if (t.type !== 'ident' || t.bracketed) return false;
-    const w = t.value.toLowerCase();
+    const lw = t.value.toLowerCase();
+    const w = KW_ALIASES[lw] ?? lw;
     if (w === 'between' || w === 'like' || w === 'in' || w === 'is') return true;
     if (w === 'not') return this.startsPostfix(offset + 1) && !this.isKw('not', offset + 1);
     return false;
