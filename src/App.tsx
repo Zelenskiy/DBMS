@@ -7,7 +7,10 @@ import { Ribbon } from './ui/Ribbon';
 import { Backstage, Dialogs, DocTabs, StatusBar, TitleBar } from './ui/Shell';
 import { Icon } from './ui/icons';
 import { DatasheetView } from './views/Datasheet';
+import { QueryDesignView } from './views/QueryDesign';
+import { QueryResultView, QuerySqlView } from './views/QueryResult';
 import { RelationshipsView } from './views/Relationships';
+import { applyAdvancedFilter } from './actions';
 import { TableDesignView } from './views/TableDesign';
 
 export default function App() {
@@ -95,6 +98,13 @@ function DocArea() {
           if (t.kind === 'table' && t.view === 'design' && t.draft) view = <TableDesignView tab={t} active={active} />;
           else if (t.kind === 'table' && t.view === 'datasheet' && table) view = <DatasheetView tab={t} table={table} active={active} />;
           else if (t.kind === 'relationships') view = <RelationshipsView tab={t} active={active} />;
+          else if (t.kind === 'query' && t.queryDraft) {
+            if (t.view === 'design') view = <QueryDesignView tab={t} active={active} />;
+            else if (t.view === 'sql') view = <QuerySqlView tab={t} />;
+            else view = <QueryResultView tab={t} active={active} />;
+          } else if (t.kind === 'filter' && t.queryDraft) {
+            view = <QueryDesignView tab={t} active={active} mode="filter" onApplyFilter={() => applyAdvancedFilter(t.key)} />;
+          }
           return (
             <div key={t.key + t.view} className="doc-pane" hidden={!active}>
               {view}

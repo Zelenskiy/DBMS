@@ -236,7 +236,12 @@ class Parser {
             return { kind: 'call', name: w, args };
           }
         }
-        return { kind: 'field', name: t.value };
+        let name = t.value;
+        while (this.peek().type === 'op' && this.peek().value === '.' && this.peek(1).type === 'ident') {
+          this.next();
+          name += '.' + this.next().value;
+        }
+        return { kind: 'field', name };
       }
       case 'eof':
         throw new ExprError('Вираз неповний', t.pos);
@@ -291,8 +296,42 @@ function isPredicate(node: Node): boolean {
       return CMP_OPS.has(node.op) || node.op === 'and' || node.op === 'or' || node.op === 'xor';
     case 'call':
     case 'field':
-      return true; // функція чи поле можуть повертати булеве значення
+      // як в Access: одиночне значення, поле, параметр чи функція в умові означають «= значення»
+      return false;
     default:
       return false;
   }
+}
+
+/** Імена всіх полів (і параметрів), на які посилається вираз. */
+export function collectFieldRefs(node: Node, out: string[] = []): string[] {
+  switch (node.kind) {
+    case 'field':
+      if (!out.includes(node.name)) out.push(node.name);
+      break;
+    case 'unary':
+      collectFieldRefs(node.arg, out);
+      break;
+    case 'binary':
+      collectFieldRefs(node.left, out);
+      collectFieldRefs(node.right, out);
+      break;
+    case 'between':
+      [node.arg, node.low, node.high].forEach((n) => collectFieldRefs(n, out));
+      break;
+    case 'like':
+      collectFieldRefs(node.arg, out);
+      collectFieldRefs(node.pattern, out);
+      break;
+    case 'in':
+      [node.arg, ...node.items].forEach((n) => collectFieldRefs(n, out));
+      break;
+    case 'isNull':
+      collectFieldRefs(node.arg, out);
+      break;
+    case 'call':
+      node.args.forEach((n) => collectFieldRefs(n, out));
+      break;
+  }
+  return out;
 }

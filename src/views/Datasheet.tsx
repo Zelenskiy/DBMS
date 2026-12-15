@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { registerBeforeClose } from '../actions';
+import { openAdvancedFilter, registerBeforeClose } from '../actions';
 import { DataError, defaultValues, deleteRows, insertRow, updateRow, validateFieldValue } from '../data/db';
 import { cascadeDeleteCount } from '../data/relationships';
+import { filterTableRows } from '../data/query';
 import { editText, formatValue, isNumericType, parseInput } from '../data/fieldTypes';
 import type { CellValue, FieldDef, Row, TableDef } from '../data/types';
 import { evaluate, toBool } from '../expr/evaluate';
@@ -102,7 +103,8 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
   const filterOn = tab.filterOn ?? false;
 
   const [refreshTick, setRefreshTick] = useState(0);
-  const orderRef = useRef<{ key: string; ids: string[] }>({ key: '', ids: [] });
+  /** Порядок видимих записів і всі ідентифікатори таблиці на момент обчислення (щоб відрізняти нові записи від відфільтрованих). */
+  const orderRef = useRef<{ key: string; ids: string[]; all: Set<string> }>({ key: '', ids: [], all: new Set() });
   const [pos, setPos] = useState<Pos>({ row: 0, col: 0 });
   const [buffer, setBuffer] = useState<Buffer | null>(null);
   /** auto — поле введення показано автоматично (сенсорний екран) і не отримує фокус програмно. */
@@ -124,19 +126,29 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
 
   /* --- Видимий порядок записів: зберігається між редагуваннями, як в Access, до «Оновити все» --- */
   const visible: Row[] = useMemo(() => {
-    const key = JSON.stringify([sort, filterOn ? filters : [], refreshTick]);
+    const adv = filterOn ? (tab.advFilter ?? []) : [];
+    const key = JSON.stringify([sort, filterOn ? filters : [], adv, refreshTick]);
     const byId = new Map(table.rows.map((r) => [r._id, r]));
     if (orderRef.current.key !== key) {
-      const base = filterOn && filters.length ? table.rows.filter((r) => matchesFilters(table, r, filters)) : table.rows;
-      orderRef.current = { key, ids: sortRows(table, base, sort).map((r) => r._id) };
+      let base = table.rows;
+      if (adv.length) {
+        try {
+          base = filterTableRows(getState().db, table, adv);
+        } catch {
+          base = [];
+        }
+      }
+      if (filterOn && filters.length) base = base.filter((r) => matchesFilters(table, r, filters));
+      orderRef.current = { key, ids: sortRows(table, base, sort).map((r) => r._id), all: new Set(byId.keys()) };
     } else {
-      const known = new Set(orderRef.current.ids);
+      const known = orderRef.current.all;
       const kept = orderRef.current.ids.filter((id) => byId.has(id));
+      // нові записи (додані після обчислення порядку) показуються в кінці, як в Access
       const added = table.rows.filter((r) => !known.has(r._id)).map((r) => r._id);
-      orderRef.current = { key, ids: [...kept, ...added] };
+      orderRef.current = { key, ids: [...kept, ...added], all: new Set(byId.keys()) };
     }
     return orderRef.current.ids.map((id) => byId.get(id)!);
-  }, [table, sort, filters, filterOn, refreshTick]);
+  }, [table, sort, filters, filterOn, refreshTick, tab.advFilter]);
 
   const newRowIndex = visible.length;
   const newPending = (buffer?.rowId === NEW && buffer.dirty) || (pos.row === newRowIndex && !!editing && editing.text !== editing.original);
@@ -360,7 +372,8 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
   const setFilters = (next: ColumnFilter[], on = true) => {
     commitRow().then((ok) => {
       if (!ok) return;
-      updateTab(tab.key, { filters: next, filterOn: on && next.length > 0 });
+      const adv = on ? tab.advFilter : undefined;
+      updateTab(tab.key, { filters: next, advFilter: adv, filterOn: on && (next.length > 0 || !!adv?.length) });
       setPos({ row: 0, col: pos.col });
     });
   };
@@ -430,7 +443,7 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
 
   useEffect(() => {
     if (!active) return;
-    const hasFilter = filters.length > 0;
+    const hasFilter = filters.length > 0 || !!tab.advFilter?.length;
     setCommands({
       save: { run: () => void commitRow(), enabled: !!buffer?.dirty || !!editing },
       sortAsc: { run: () => setSort('asc') },
@@ -445,6 +458,7 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
       filterBySelection: { run: () => filterBySelection('eq'), enabled: pos.row < visible.length },
       toggleFilter: { run: () => updateTab(tab.key, { filterOn: !filterOn }), enabled: hasFilter, active: filterOn && hasFilter },
       clearFilters: { run: () => setFilters([], false), enabled: hasFilter },
+      advancedFilter: { run: () => commitRow().then((ok) => ok && openAdvancedFilter()) },
       newRecord: { run: () => moveTo({ row: newRowIndex, col: 0 }) },
       deleteRecord: { run: deleteSelected, enabled: pos.row < visible.length || selRows.length > 0 },
       find: { run: () => searchRef.current?.focus() },
@@ -687,7 +701,8 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
   };
 
   const recordLabel = pos.row >= visible.length ? '' : String(pos.row + 1);
-  const filterActive = filterOn && filters.length > 0;
+  const anyFilter = filters.length > 0 || !!tab.advFilter?.length;
+  const filterActive = filterOn && anyFilter;
   const tableWidth = 24 + fields.reduce((s, f) => s + colWidth(f), 0);
 
   return (
@@ -823,11 +838,11 @@ export function DatasheetView({ tab, table, active }: { tab: DocTab; table: Tabl
         <span className="ds-sep" />
         <button
           className={`ds-filter-flag${filterActive ? ' on' : ''}`}
-          disabled={filters.length === 0}
+          disabled={!anyFilter}
           onClick={() => updateTab(tab.key, { filterOn: !filterOn })}
           title="Застосувати або скасувати фільтр"
         >
-          {filters.length === 0 ? 'Без фільтра' : filterActive ? 'Відфільтровано' : 'Невідфільтровано'}
+          {!anyFilter ? 'Без фільтра' : filterActive ? 'Відфільтровано' : 'Невідфільтровано'}
         </button>
         <input
           ref={searchRef}

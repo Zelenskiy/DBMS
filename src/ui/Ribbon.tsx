@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { exportDatabase, newTable, newTableDesign, renameDatabase, switchView } from '../actions';
+import { exportDatabase, newQueryDesign, newTable, newTableDesign, renameDatabase, switchView } from '../actions';
+import type { ViewMode } from '../store';
 import { activeTab, openRelationships, runCommand, setState, useAppState, useCommands, type CommandId } from '../store';
 import { prepareRelationshipsLayout } from '../views/Relationships';
 import { Icon } from './icons';
 
 const SOON = 'Буде доступно на наступних етапах розробки';
 
-type TabId = 'home' | 'create' | 'external' | 'tools' | 'design' | 'relDesign';
+type TabId = 'home' | 'create' | 'external' | 'tools' | 'design' | 'relDesign' | 'queryDesign';
 
 export function showRelationships() {
   prepareRelationshipsLayout();
@@ -17,6 +18,8 @@ export function Ribbon({ onImport }: { onImport: () => void }) {
   const tab = useAppState((s) => activeTab(s));
   const isDesign = tab?.kind === 'table' && tab.view === 'design';
   const isRel = tab?.kind === 'relationships';
+  const isQuery = tab?.kind === 'query' && tab.view !== 'datasheet';
+  const prevQuery = useRef(isQuery);
   const [current, setCurrent] = useState<TabId>('home');
   const prevDesign = useRef(isDesign);
   const prevRel = useRef(isRel);
@@ -26,10 +29,13 @@ export function Ribbon({ onImport }: { onImport: () => void }) {
     if (isDesign && !prevDesign.current) setCurrent('design');
     if (!isDesign && current === 'design') setCurrent('home');
     if (isRel && !prevRel.current) setCurrent('relDesign');
+    if (isQuery && !prevQuery.current) setCurrent('queryDesign');
+    if (!isQuery && current === 'queryDesign') setCurrent('home');
+    prevQuery.current = isQuery;
     if (!isRel && current === 'relDesign') setCurrent('home');
     prevDesign.current = isDesign;
     prevRel.current = isRel;
-  }, [isDesign, isRel, current]);
+  }, [isDesign, isRel, isQuery, current]);
 
   const tabs: { id: TabId; label: string; contextual?: string }[] = [
     { id: 'home', label: 'Основне' },
@@ -38,6 +44,7 @@ export function Ribbon({ onImport }: { onImport: () => void }) {
     { id: 'tools', label: 'Знаряддя бази даних' },
   ];
   if (isDesign) tabs.push({ id: 'design', label: 'Конструктор таблиць', contextual: 'Знаряддя таблиць' });
+  if (isQuery) tabs.push({ id: 'queryDesign', label: 'Конструктор запитів', contextual: 'Знаряддя запитів' });
   if (isRel) tabs.push({ id: 'relDesign', label: 'Конструктор зв’язків', contextual: 'Знаряддя зв’язків' });
 
   return (
@@ -66,6 +73,7 @@ export function Ribbon({ onImport }: { onImport: () => void }) {
         {current === 'tools' && <ToolsTab />}
         {current === 'design' && <DesignTab />}
         {current === 'relDesign' && <RelDesignTab />}
+        {current === 'queryDesign' && <QueryDesignTab />}
       </div>
     </div>
   );
@@ -121,6 +129,12 @@ function useCmd() {
   });
 }
 
+const VIEW_INFO: Record<ViewMode, { label: string; icon: string }> = {
+  datasheet: { label: 'Режим таблиці', icon: 'datasheetView' },
+  design: { label: 'Конструктор', icon: 'designView' },
+  sql: { label: 'Режим SQL', icon: 'sql' },
+};
+
 function ViewGroup() {
   const tab = useAppState((s) => activeTab(s));
   const [open, setOpen] = useState(false);
@@ -133,44 +147,66 @@ function ViewGroup() {
     document.addEventListener('mousedown', h);
     return () => document.removeEventListener('mousedown', h);
   }, [open]);
-  const enabled = tab?.kind === 'table';
-  const other = tab?.view === 'design' ? 'datasheet' : 'design';
+  const enabled = tab?.kind === 'table' || tab?.kind === 'query';
+  const views: ViewMode[] = tab?.kind === 'query' ? ['datasheet', 'sql', 'design'] : ['datasheet', 'design'];
+  const other: ViewMode = tab?.view === 'design' ? 'datasheet' : 'design';
   return (
     <Group label="Подання">
       <div className="rb-split" ref={ref}>
-        <button
-          className="rb-big rb-split-main"
-          disabled={!enabled}
-          onClick={() => switchView(other)}
-          title={other === 'design' ? 'Конструктор' : 'Режим таблиці'}
-        >
-          <Icon name={other === 'design' ? 'designView' : 'datasheetView'} size={32} />
+        <button className="rb-big rb-split-main" disabled={!enabled} onClick={() => switchView(other)} title={VIEW_INFO[other].label}>
+          <Icon name={VIEW_INFO[other].icon} size={32} />
         </button>
         <button className="rb-split-arrow" disabled={!enabled} onClick={() => setOpen(!open)}>
           Подання ▾
         </button>
         {open && (
           <div className="dropdown-menu">
-            <button
-              onClick={() => {
-                setOpen(false);
-                switchView('datasheet');
-              }}
-            >
-              <Icon name="datasheetView" /> Режим таблиці
-            </button>
-            <button
-              onClick={() => {
-                setOpen(false);
-                switchView('design');
-              }}
-            >
-              <Icon name="designView" /> Конструктор
-            </button>
+            {views.map((v) => (
+              <button
+                key={v}
+                onClick={() => {
+                  setOpen(false);
+                  switchView(v);
+                }}
+              >
+                <Icon name={VIEW_INFO[v].icon} /> {VIEW_INFO[v].label}
+              </button>
+            ))}
           </div>
         )}
       </div>
     </Group>
+  );
+}
+
+/** Кнопка «Додатково» з меню розширеного фільтра. */
+function AdvancedMenu() {
+  const cmds = useCommands();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, [open]);
+  const can = (id: CommandId) => !!cmds[id] && cmds[id]?.enabled !== false;
+  return (
+    <div className="rb-dd" ref={ref}>
+      <Small icon="filter" label="Додатково ▾" onClick={() => setOpen(!open)} disabled={!can('advancedFilter') && !can('clearFilters')} />
+      {open && (
+        <div className="dropdown-menu">
+          <button disabled={!can('clearFilters')} onClick={() => (setOpen(false), runCommand('clearFilters'))}>
+            <Icon name="clearFilter" /> Очистити всі фільтри
+          </button>
+          <button disabled={!can('advancedFilter')} onClick={() => (setOpen(false), runCommand('advancedFilter'))}>
+            <Icon name="filter" /> Розширений фільтр/сортування…
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -188,7 +224,7 @@ function HomeTab() {
         </Stack>
         <Stack>
           <Small icon="filterSelection" label="Виділення" {...cmd('filterBySelection')} active={false} />
-          <Small icon="clearFilter" label="Очистити всі фільтри" {...cmd('clearFilters')} active={false} />
+          <AdvancedMenu />
           <Small icon="toggleFilter" label="Застосувати фільтр" {...cmd('toggleFilter')} />
         </Stack>
       </Group>
@@ -216,7 +252,7 @@ function CreateTab() {
       </Group>
       <Group label="Запити">
         <Big icon="query" label="Майстер запитів" disabled title={SOON} />
-        <Big icon="query" label="Конструктор запитів" disabled title={SOON} />
+        <Big icon="query" label="Макет запиту" onClick={newQueryDesign} title="Конструктор запитів: створити запит" />
       </Group>
       <Group label="Форми">
         <Big icon="form" label="Форма" disabled title={SOON} />
@@ -295,6 +331,28 @@ function RelDesignTab() {
       </Group>
       <Group label="Зв’язки">
         <Big icon="close" label="Закрити" {...cmd('closeTab')} />
+      </Group>
+    </>
+  );
+}
+
+function QueryDesignTab() {
+  const cmd = useCmd();
+  return (
+    <>
+      <ViewGroup />
+      <Group label="Результати">
+        <Big icon="run" label="Запуск" {...cmd('run')} title="Виконати запит" />
+      </Group>
+      <Group label="Налаштування запиту">
+        <Big icon="table" label="Додати таблиці" {...cmd('showTables')} />
+        <Stack>
+          <Small icon="insertCols" label="Вставити стовпці" {...cmd('insertColumns')} />
+          <Small icon="deleteCols" label="Видалити стовпці" {...cmd('deleteColumns')} />
+        </Stack>
+      </Group>
+      <Group label="Зберегти">
+        <Big icon="save" label="Зберегти" {...cmd('save')} />
       </Group>
     </>
   );

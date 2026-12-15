@@ -1,15 +1,24 @@
 import { useRef, useState } from 'react';
-import { copyTableInteractive, deleteObjectInteractive, newTable, newTableDesign, renameObjectInteractive } from '../actions';
+import { copyObjectInteractive, deleteObjectInteractive, newQueryDesign, newTable, newTableDesign, renameObjectInteractive } from '../actions';
+import type { ObjectKind } from '../data/types';
 import { openObject, setState, useAppState } from '../store';
 import { ContextMenu, type MenuState } from './ContextMenu';
 import { Icon } from './icons';
 
+interface Group {
+  kind: ObjectKind;
+  label: string;
+  icon: string;
+  items: { id: string; name: string; description?: string }[];
+}
+
 export function NavPane() {
   const tables = useAppState((s) => s.db.tables);
+  const queries = useAppState((s) => s.db.queries);
   const selected = useAppState((s) => s.selectedObjectId);
   const collapsed = useAppState((s) => s.navCollapsed);
   const [search, setSearch] = useState('');
-  const [groupOpen, setGroupOpen] = useState(true);
+  const [closedGroups, setClosedGroups] = useState<ObjectKind[]>([]);
   const [menu, setMenu] = useState<MenuState | null>(null);
   const lastPointer = useRef('mouse');
 
@@ -23,95 +32,114 @@ export function NavPane() {
   }
 
   const q = search.trim().toLocaleLowerCase('uk');
-  const shown = [...tables]
-    .filter((t) => !q || t.name.toLocaleLowerCase('uk').includes(q))
-    .sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+  const prep = <T extends { id: string; name: string }>(list: T[]) =>
+    [...list].filter((t) => !q || t.name.toLocaleLowerCase('uk').includes(q)).sort((a, b) => a.name.localeCompare(b.name, 'uk'));
 
-  const itemMenu = (id: string, x: number, y: number) =>
+  // Як в Access, показуються лише категорії, у яких є об'єкти (таблиці — завжди).
+  const groups: Group[] = [{ kind: 'table', label: 'Таблиці', icon: 'table', items: prep(tables) }];
+  if (queries.length) groups.push({ kind: 'query', label: 'Запити', icon: 'query', items: prep(queries) });
+
+  const open = (kind: ObjectKind, id: string, design = false) => openObject(kind, id, design ? 'design' : 'datasheet');
+
+  const itemMenu = (kind: ObjectKind, id: string, x: number, y: number) =>
     setMenu({
       x,
       y,
       items: [
-        { label: 'Відкрити', icon: 'datasheetView', onClick: () => openObject('table', id, 'datasheet') },
-        { label: 'Конструктор', icon: 'designView', onClick: () => openObject('table', id, 'design') },
+        { label: 'Відкрити', icon: 'datasheetView', onClick: () => open(kind, id) },
+        { label: 'Конструктор', icon: 'designView', onClick: () => open(kind, id, true) },
         { separator: true },
-        { label: 'Перейменувати', icon: 'rename', onClick: () => renameObjectInteractive(id) },
-        { label: 'Копіювати', icon: 'copy', onClick: () => copyTableInteractive(id) },
-        { label: 'Видалити', icon: 'delete', onClick: () => deleteObjectInteractive(id) },
+        { label: 'Перейменувати', icon: 'rename', onClick: () => renameObjectInteractive(id, kind) },
+        { label: 'Копіювати', icon: 'copy', onClick: () => copyObjectInteractive(id, kind) },
+        { label: 'Видалити', icon: 'delete', onClick: () => deleteObjectInteractive(id, kind) },
       ],
     });
 
   return (
     <>
-    <div className="nav-backdrop" onClick={() => setState({ navCollapsed: true })} />
-    <div className="nav-pane">
-      <div className="nav-header">
-        <span>Усі об’єкти Access</span>
-        <button className="nav-toggle" title="Закрити область навігації" onClick={() => setState({ navCollapsed: true })}>
-          «
-        </button>
+      <div className="nav-backdrop" onClick={() => setState({ navCollapsed: true })} />
+      <div className="nav-pane">
+        <div className="nav-header">
+          <span>Усі об’єкти Access</span>
+          <button className="nav-toggle" title="Закрити область навігації" onClick={() => setState({ navCollapsed: true })}>
+            «
+          </button>
+        </div>
+        <div className="nav-search">
+          <input placeholder="Пошук..." value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Пошук об’єктів" />
+          <Icon name="find" size={14} />
+        </div>
+        <div
+          className="nav-body"
+          onContextMenu={(e) => {
+            if (e.target !== e.currentTarget) return;
+            e.preventDefault();
+            setMenu({
+              x: e.clientX,
+              y: e.clientY,
+              items: [
+                { label: 'Створити таблицю', icon: 'table', onClick: newTable },
+                { label: 'Конструктор таблиць', icon: 'tableDesign', onClick: newTableDesign },
+                { label: 'Макет запиту', icon: 'query', onClick: newQueryDesign },
+              ],
+            });
+          }}
+        >
+          {groups.map((g) => {
+            const isOpen = !closedGroups.includes(g.kind);
+            return (
+              <div key={g.kind}>
+                <button
+                  className="nav-group"
+                  onClick={() => setClosedGroups(isOpen ? [...closedGroups, g.kind] : closedGroups.filter((k) => k !== g.kind))}
+                  aria-expanded={isOpen}
+                >
+                  <span>{g.label}</span>
+                  <span className="chev">{isOpen ? '⌃' : '⌄'}</span>
+                </button>
+                {isOpen &&
+                  g.items.map((t) => (
+                    <div
+                      key={t.id}
+                      tabIndex={0}
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(g.kind === 'table' ? 'application/x-webaccess-table' : 'application/x-webaccess-query', t.id);
+                        e.dataTransfer.effectAllowed = 'copy';
+                      }}
+                      className={`nav-item${selected === t.id ? ' selected' : ''}`}
+                      onPointerDown={(e) => (lastPointer.current = e.pointerType)}
+                      onClick={() => {
+                        setState({ selectedObjectId: t.id });
+                        // на сенсорному екрані об'єкт відкривається одним дотиком
+                        if (lastPointer.current === 'touch') open(g.kind, t.id);
+                      }}
+                      onDoubleClick={() => open(g.kind, t.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') open(g.kind, t.id, e.ctrlKey);
+                        if (e.key === 'Delete') deleteObjectInteractive(t.id, g.kind);
+                        if (e.key === 'F2') renameObjectInteractive(t.id, g.kind);
+                      }}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        setState({ selectedObjectId: t.id });
+                        itemMenu(g.kind, t.id, e.clientX, e.clientY);
+                      }}
+                      title={t.description || t.name}
+                    >
+                      <Icon name={g.icon} />
+                      <span>{t.name}</span>
+                    </div>
+                  ))}
+                {isOpen && g.kind === 'table' && tables.length === 0 && (
+                  <div className="nav-empty">Таблиць ще немає. Створіть таблицю на вкладці «Створення».</div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <ContextMenu menu={menu} onClose={() => setMenu(null)} />
       </div>
-      <div className="nav-search">
-        <input placeholder="Пошук..." value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Пошук об’єктів" />
-        <Icon name="find" size={14} />
-      </div>
-      <div
-        className="nav-body"
-        onContextMenu={(e) => {
-          if (e.target !== e.currentTarget) return;
-          e.preventDefault();
-          setMenu({
-            x: e.clientX,
-            y: e.clientY,
-            items: [
-              { label: 'Створити таблицю', icon: 'table', onClick: newTable },
-              { label: 'Конструктор таблиць', icon: 'tableDesign', onClick: newTableDesign },
-            ],
-          });
-        }}
-      >
-        <button className="nav-group" onClick={() => setGroupOpen(!groupOpen)} aria-expanded={groupOpen}>
-          <span>Таблиці</span>
-          <span className="chev">{groupOpen ? '⌃' : '⌄'}</span>
-        </button>
-        {groupOpen &&
-          shown.map((t) => (
-            <div
-              key={t.id}
-              tabIndex={0}
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.setData('application/x-webaccess-table', t.id);
-                e.dataTransfer.effectAllowed = 'copy';
-              }}
-              className={`nav-item${selected === t.id ? ' selected' : ''}`}
-              onPointerDown={(e) => (lastPointer.current = e.pointerType)}
-              onClick={() => {
-                setState({ selectedObjectId: t.id });
-                // на сенсорному екрані таблиця відкривається одним дотиком
-                if (lastPointer.current === 'touch') openObject('table', t.id, 'datasheet');
-              }}
-              onDoubleClick={() => openObject('table', t.id, 'datasheet')}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') openObject('table', t.id, e.ctrlKey ? 'design' : 'datasheet');
-                if (e.key === 'Delete') deleteObjectInteractive(t.id);
-                if (e.key === 'F2') renameObjectInteractive(t.id);
-              }}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setState({ selectedObjectId: t.id });
-                itemMenu(t.id, e.clientX, e.clientY);
-              }}
-              title={t.description || t.name}
-            >
-              <Icon name="table" />
-              <span>{t.name}</span>
-            </div>
-          ))}
-        {groupOpen && tables.length === 0 && <div className="nav-empty">Таблиць ще немає. Створіть таблицю на вкладці «Створення».</div>}
-      </div>
-      <ContextMenu menu={menu} onClose={() => setMenu(null)} />
-    </div>
     </>
   );
 }

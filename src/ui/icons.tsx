@@ -218,6 +218,30 @@ const ICONS: Record<string, ReactElement> = {
       <path d="M12 8h6M12 12h6M12 16h6" stroke={BLUE} />
     </g>
   ),
+  run: (
+    <g>
+      <path d="M10 2h4l-1 14h-2z" fill="#c50f1f" />
+      <circle cx="12" cy="20" r="2" fill="#c50f1f" />
+    </g>
+  ),
+  sql: (
+    <g>
+      <rect x="2.5" y="4.5" width="19" height="15" fill="#fff" stroke={GRAY} />
+      <text x="12" y="15.5" fontSize="7.5" textAnchor="middle" fontWeight="bold" fill={BLUE}>SQL</text>
+    </g>
+  ),
+  insertCols: (
+    <g>
+      <path d="M4.5 3.5h4v17h-4zM15.5 3.5h4v17h-4z" fill="#fff" stroke={GRAY} />
+      <path d="M10.5 3.5h3v17h-3z" fill="#cfe3f7" stroke={BLUE} />
+    </g>
+  ),
+  deleteCols: (
+    <g>
+      <path d="M4.5 3.5h4v17h-4zM15.5 3.5h4v17h-4z" fill="#fff" stroke={GRAY} />
+      <path d="M10.5 3.5h3v17h-3z" fill="#fadbd8" stroke={RED} />
+    </g>
+  ),
   close: <path d="M6 6l12 12M18 6L6 18" stroke={GRAY} strokeWidth="1.6" />,
 };
 

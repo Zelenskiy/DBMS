@@ -76,10 +76,33 @@ export interface Relationship {
   joinType?: 1 | 2 | 3;
 }
 
+/** Стовпець бланка запиту (QBE), як у нижній частині конструктора запитів Access. */
+export interface QbeColumn {
+  id: string;
+  /** Таблиця, з якої взято поле; для обчислюваного поля може бути відсутня. */
+  tableId?: string;
+  /** «*», ім'я поля або обчислюване поле «Ім'я: вираз». */
+  field: string;
+  sort: '' | 'asc' | 'desc';
+  show: boolean;
+  /** Рядки «Умова відбору», «або», … */
+  criteria: string[];
+}
+
+export interface QueryTable {
+  tableId: string;
+  x: number;
+  y: number;
+}
+
 export interface QueryDef {
   id: string;
   name: string;
-  [key: string]: unknown;
+  description: string;
+  tables: QueryTable[];
+  columns: QbeColumn[];
+  createdAt: string;
+  modifiedAt: string;
 }
 export interface FormDef {
   id: string;
@@ -111,4 +134,4 @@ export interface Database {
 export type ObjectKind = 'table' | 'query' | 'form' | 'report';
 
 /** Вид вкладки документа: об'єкт бази або службове вікно. */
-export type DocKind = ObjectKind | 'relationships';
+export type DocKind = ObjectKind | 'relationships' | 'filter';

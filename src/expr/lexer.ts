@@ -85,6 +85,11 @@ export function tokenize(src: string): Token[] {
       tokens.push({ type: 'rparen', value: ch, pos: i++ });
       continue;
     }
+    if (ch === '.' || ch === '!') {
+      // роздільник у кваліфікованому імені: [Таблиця].[Поле] або Таблиця!Поле
+      tokens.push({ type: 'op', value: '.', pos: i++ });
+      continue;
+    }
     if (ch === ',' || ch === ';') {
       tokens.push({ type: 'comma', value: ch, pos: i++ });
       continue;

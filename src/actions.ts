@@ -13,9 +13,11 @@ import {
   isNameTaken,
   type TableDesign,
 } from './data/db';
+import { createBusesDemo } from './data/demo';
 import { newField } from './data/fieldTypes';
+import { deleteQuery, duplicateQuery, newQuery, renameQuery, saveQuery, validateQuery } from './data/query';
 import { downloadDatabase, parseDatabase } from './data/storage';
-import type { Database } from './data/types';
+import type { Database, ObjectKind } from './data/types';
 import {
   activeTab,
   alertError,
@@ -26,6 +28,7 @@ import {
   getState,
   openNewTableDesign,
   openObject,
+  openTab,
   prompt,
   setDb,
   setState,
@@ -150,7 +153,13 @@ export async function saveDesign(tabKey: string): Promise<boolean> {
 /** Перемикає подання активної вкладки (Режим таблиці ⇄ Конструктор). */
 export async function switchView(view: ViewMode, tabKey = getState().activeKey) {
   const tab = getState().tabs.find((t) => t.key === tabKey);
-  if (!tab || tab.view === view || tab.kind !== 'table') return;
+  if (!tab || tab.view === view) return;
+  if (tab.kind === 'query') {
+    // запит можна виконати й без збереження, як в Access
+    updateTab(tab.key, { view, runSeq: (tab.runSeq ?? 0) + 1 });
+    return;
+  }
+  if (tab.kind !== 'table') return;
   if (tab.view === 'design' && tab.dirty) {
     const ok = await confirm('Спочатку потрібно зберегти таблицю.\n\nЗберегти зараз?', 'WebAccess', 'question');
     if (!ok || !(await saveDesign(tab.key))) return;
@@ -171,12 +180,13 @@ export async function switchView(view: ViewMode, tabKey = getState().activeKey) 
 export async function requestCloseTab(key: string): Promise<boolean> {
   const tab = getState().tabs.find((t) => t.key === key);
   if (!tab) return true;
-  if (tab.view === 'design' && tab.dirty) {
-    const name = tab.draft?.name ?? '';
+  if (tab.dirty && tab.kind !== 'filter' && (tab.kind === 'query' || tab.view === 'design')) {
+    const isQuery = tab.kind === 'query';
+    const name = (isQuery ? tab.queryDraft?.name : tab.draft?.name) ?? '';
     const r = await showDialog({
       title: 'WebAccess',
       icon: 'warning',
-      message: `Зберегти зміни до структури таблиці «${name}»?`,
+      message: `Зберегти зміни до структури ${isQuery ? 'запиту' : 'таблиці'} «${name}»?`,
       buttons: [
         { label: 'Так', value: 'yes', primary: true },
         { label: 'Ні', value: 'no' },
@@ -184,7 +194,7 @@ export async function requestCloseTab(key: string): Promise<boolean> {
       ],
     });
     if (r.button === 'cancel') return false;
-    if (r.button === 'yes' && !(await saveDesign(key))) return false;
+    if (r.button === 'yes' && !(await (isQuery ? saveQueryTab(key) : saveDesign(key)))) return false;
   }
   const hook = beforeCloseHooks.get(key);
   if (hook && !(await hook())) return false;
@@ -200,51 +210,140 @@ export async function closeAllTabs(): Promise<boolean> {
   return true;
 }
 
-export async function renameObjectInteractive(tableId: string) {
+const KIND_NAMES: Record<ObjectKind, { one: string; acc: string }> = {
+  table: { one: 'таблиця', acc: 'таблицю' },
+  query: { one: 'запит', acc: 'запит' },
+  form: { one: 'форма', acc: 'форму' },
+  report: { one: 'звіт', acc: 'звіт' },
+};
+
+function findObject(kind: ObjectKind, id: string) {
   const db = getState().db;
-  const t = db.tables.find((x) => x.id === tableId);
-  if (!t) return;
-  if (getState().tabs.some((tab) => tab.objectId === tableId)) {
-    await alertError(`Неможливо перейменувати таблицю «${t.name}», поки її відкрито. Закрийте таблицю й повторіть спробу.`);
+  const list = kind === 'table' ? db.tables : kind === 'query' ? db.queries : kind === 'form' ? db.forms : db.reports;
+  return list.find((x) => x.id === id);
+}
+
+export async function renameObjectInteractive(id: string, kind: ObjectKind = 'table') {
+  const obj = findObject(kind, id);
+  if (!obj) return;
+  const k = KIND_NAMES[kind];
+  if (getState().tabs.some((tab) => tab.objectId === id)) {
+    await alertError(`Неможливо перейменувати ${k.acc} «${obj.name}», поки ${kind === 'table' ? 'її' : 'його'} відкрито. Закрийте об’єкт і повторіть спробу.`);
     return;
   }
-  const name = await prompt('Перейменування', 'Нове ім’я таблиці:', t.name);
-  if (name === null || name === t.name) return;
+  const name = await prompt('Перейменування', `Нове ім’я (${k.one}):`, obj.name);
+  if (name === null || name === obj.name) return;
   try {
-    setDb(renameTable(getState().db, tableId, name));
+    setDb(kind === 'table' ? renameTable(getState().db, id, name) : renameQuery(getState().db, id, name));
   } catch (e) {
     reportError(e);
   }
 }
 
-export async function deleteObjectInteractive(tableId: string) {
-  const t = getState().db.tables.find((x) => x.id === tableId);
-  if (!t) return;
-  if (getState().tabs.some((tab) => tab.objectId === tableId)) {
-    await alertError(`Неможливо видалити таблицю «${t.name}», поки її відкрито. Закрийте таблицю й повторіть спробу.`);
+export async function deleteObjectInteractive(id: string, kind: ObjectKind = 'table') {
+  const obj = findObject(kind, id);
+  if (!obj) return;
+  const k = KIND_NAMES[kind];
+  if (getState().tabs.some((tab) => tab.objectId === id)) {
+    await alertError(`Неможливо видалити ${k.acc} «${obj.name}», поки ${kind === 'table' ? 'її' : 'його'} відкрито. Закрийте об’єкт і повторіть спробу.`);
     return;
   }
-  const rels = getState().db.relationships.filter((r) => r.primaryTableId === tableId || r.foreignTableId === tableId);
-  const extra = rels.length ? '\n\nЗв’язки цієї таблиці з іншими таблицями також буде видалено.' : '';
-  if (!(await confirm(`Видалити таблицю «${t.name}»?${extra}\n\nЦю дію неможливо скасувати.`))) return;
-  closeTabsForObject(tableId);
-  setDb(deleteTable(getState().db, tableId));
+  let extra = '';
+  if (kind === 'table') {
+    const rels = getState().db.relationships.filter((r) => r.primaryTableId === id || r.foreignTableId === id);
+    if (rels.length) extra = '\n\nЗв’язки цієї таблиці з іншими таблицями також буде видалено.';
+  }
+  if (!(await confirm(`Видалити ${k.acc} «${obj.name}»?${extra}\n\nЦю дію неможливо скасувати.`))) return;
+  closeTabsForObject(id);
+  setDb(kind === 'table' ? deleteTable(getState().db, id) : deleteQuery(getState().db, id));
   setState({ selectedObjectId: null });
 }
 
-export async function copyTableInteractive(tableId: string) {
-  const db = getState().db;
-  const t = db.tables.find((x) => x.id === tableId);
-  if (!t) return;
-  const name = await prompt('Вставлення таблиці як', 'Ім’я таблиці:', `Копія ${t.name}`);
+export async function copyObjectInteractive(id: string, kind: ObjectKind = 'table') {
+  const obj = findObject(kind, id);
+  if (!obj) return;
+  const name = await prompt('Вставлення як', 'Ім’я об’єкта:', `Копія ${obj.name}`);
   if (name === null) return;
   try {
-    const r = duplicateTable(getState().db, tableId, name, true);
+    const r = kind === 'table' ? duplicateTable(getState().db, id, name, true) : duplicateQuery(getState().db, id, name);
     setDb(r.db);
-    setState({ selectedObjectId: r.table.id });
+    setState({ selectedObjectId: 'table' in r ? r.table.id : r.query.id });
   } catch (e) {
     reportError(e);
   }
+}
+
+/* ---------------------------- Запити ---------------------------- */
+
+/** Створення → Макет запиту: новий незбережений запит у конструкторі. */
+export function newQueryDesign() {
+  const db = getState().db;
+  openTab({ kind: 'query', view: 'design', queryDraft: newQuery(suggestName(db, 'Запит')), dirty: true });
+}
+
+/** Зберігає запит з вкладки; для нового запиту запитує ім'я. */
+export async function saveQueryTab(tabKey: string): Promise<boolean> {
+  const tab = getState().tabs.find((t) => t.key === tabKey);
+  if (!tab?.queryDraft) return true;
+  let q = tab.queryDraft;
+  try {
+    if (!tab.objectId) {
+      let name: string | null = q.name;
+      for (;;) {
+        name = await prompt('Зберегти як', 'Ім’я запиту:', name);
+        if (name === null) return false;
+        const err = validateObjectName(name) ?? (isNameTaken(getState().db, name) ? `Об’єкт з ім’ям «${name}» уже існує.` : null);
+        if (!err) break;
+        await alertError(err);
+      }
+      q = { ...q, name: name.trim() };
+    }
+    setDb(saveQuery(getState().db, q));
+    updateTab(tabKey, { objectId: q.id, queryDraft: q, dirty: false });
+    setState({ selectedObjectId: q.id });
+    return true;
+  } catch (e) {
+    await reportError(e);
+    return false;
+  }
+}
+
+/* ---------------------------- Розширений фільтр ---------------------------- */
+
+/** Основне → Додатково → Розширений фільтр/сортування: бланк фільтра для активної таблиці. */
+export function openAdvancedFilter() {
+  const tab = activeTab();
+  if (!tab || tab.kind !== 'table' || tab.view !== 'datasheet' || !tab.objectId) return;
+  const existing = getState().tabs.find((t) => t.kind === 'filter' && t.parentKey === tab.key);
+  if (existing) {
+    setState({ activeKey: existing.key });
+    return;
+  }
+  const table = getTable(getState().db, tab.objectId);
+  const q = newQuery(`${table.name}Фільтр1`);
+  q.tables = [{ tableId: table.id, x: 20, y: 12 }];
+  q.columns = (tab.advFilter ?? []).map((c) => ({ ...c }));
+  openTab({ kind: 'filter', view: 'design', queryDraft: q, parentKey: tab.key, objectId: undefined });
+}
+
+/** «Застосувати фільтр» на вкладці розширеного фільтра. */
+export async function applyAdvancedFilter(filterKey: string) {
+  const ft = getState().tabs.find((t) => t.key === filterKey);
+  const parent = getState().tabs.find((t) => t.key === ft?.parentKey);
+  if (!ft?.queryDraft) return;
+  if (!parent) {
+    await alertError('Таблицю, до якої належить цей фільтр, закрито.');
+    return;
+  }
+  const columns = ft.queryDraft.columns.filter((c) => c.field.trim());
+  try {
+    validateQuery({ ...ft.queryDraft, columns });
+  } catch (e) {
+    await reportError(e);
+    return;
+  }
+  updateTab(parent.key, { advFilter: columns, filterOn: columns.length > 0, sort: [] });
+  setState({ activeKey: parent.key });
 }
 
 /* ---------------------------- Файл ---------------------------- */
@@ -255,6 +354,12 @@ export async function newDatabase() {
   const name = await prompt('Нова база даних', 'Ім’я файлу:', 'База даних1');
   if (name === null) return;
   setState({ db: createEmptyDatabase(name.trim() || 'База даних1'), selectedObjectId: null, backstage: false });
+}
+
+export async function openDemoDatabase() {
+  if (!(await confirm('Відкрити навчальну базу «Автобуси та маршрути» з підручника?\n\nПоточну базу в браузері буде замінено. Щоб зберегти її, спочатку збережіть базу у файл.'))) return;
+  if (!(await closeAllTabs())) return;
+  setState({ db: createBusesDemo(), selectedObjectId: null, backstage: false });
 }
 
 export function exportDatabase() {
@@ -282,6 +387,7 @@ export async function renameDatabase() {
 
 export function saveActive() {
   const tab = activeTab();
-  if (tab?.view === 'design') return saveDesign(tab.key);
+  if (tab?.kind === 'query') return saveQueryTab(tab.key);
+  if (tab?.kind === 'table' && tab.view === 'design') return saveDesign(tab.key);
   return Promise.resolve(true);
 }

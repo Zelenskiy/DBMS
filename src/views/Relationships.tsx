@@ -20,7 +20,7 @@ const HEAD_H = 24;
 const ROW_H = 20;
 const STUB = 14;
 
-type Layout = Record<string, { x: number; y: number }>;
+export type Layout = Record<string, { x: number; y: number }>;
 
 interface DialogState {
   relId?: string;
@@ -435,7 +435,7 @@ function emptySpec(tableId: string | null, db: Database): RelationshipSpec {
   };
 }
 
-function AddTablesPane({ db, layout, onAdd, onClose }: { db: Database; layout: Layout; onAdd: (ids: string[]) => void; onClose: () => void }) {
+export function AddTablesPane({ db, layout, onAdd, onClose }: { db: Database; layout: Layout; onAdd: (ids: string[]) => void; onClose: () => void }) {
   const [sel, setSel] = useState<string[]>([]);
   const [q, setQ] = useState('');
   const list = [...db.tables]

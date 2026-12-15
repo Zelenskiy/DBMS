@@ -2085,3 +2085,176 @@ button {
 .ds-table td.cell.col-selected:not(.current) {
   background: var(--select);
 }
+
+/* ---------------- Конструктор запитів ---------------- */
+
+.qd-view {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  position: relative;
+}
+
+.qd-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.qd-tables {
+  position: relative;
+  overflow: auto;
+  background: #fff;
+  flex: none;
+}
+
+.qd-splitter {
+  height: 6px;
+  flex: none;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.qd-grid {
+  flex: 1;
+  overflow: auto;
+  background: #fff;
+}
+
+.qd-grid table {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.qd-grid th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #f8f8f8;
+  font-weight: normal;
+  text-align: left;
+  width: 110px;
+  min-width: 110px;
+  padding: 0 6px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--grid-line);
+  white-space: nowrap;
+}
+
+.qd-grid td {
+  width: 140px;
+  min-width: 140px;
+  max-width: 140px;
+  border-right: 1px solid var(--grid-line);
+  border-bottom: 1px solid var(--grid-line);
+  padding: 0;
+  height: 21px;
+}
+
+.qd-grid td.sel {
+  background: #f3f7fc;
+}
+
+.qd-grid td.center {
+  text-align: center;
+}
+
+.qd-grid td input:not([type='checkbox']),
+.qd-grid td select {
+  width: 100%;
+  height: 20px;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 0 4px;
+}
+
+.qd-grid td input:not([type='checkbox']):focus,
+.qd-grid td select:focus {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #217346;
+}
+
+.qd-selrow td {
+  height: 8px;
+  background: #f0f0f0;
+  cursor: s-resize;
+}
+
+.qd-selrow td.on {
+  background: #333;
+}
+
+.qd-selrow th {
+  height: 8px;
+}
+
+.qd-table .rel-table-fields {
+  scrollbar-width: thin;
+}
+
+.qr-empty,
+.qr-none {
+  padding: 20px;
+  color: var(--muted);
+}
+
+.qr-note {
+  color: var(--muted);
+}
+
+.sql-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sql-view textarea {
+  flex: 1;
+  border: none;
+  outline: none;
+  resize: none;
+  padding: 10px 12px;
+  font-family: Consolas, 'Cascadia Mono', 'Courier New', monospace;
+  font-size: 14px;
+  background: #fff;
+}
+
+.sql-note {
+  padding: 4px 10px;
+  color: var(--muted);
+  border-top: 1px solid var(--border-light);
+  background: #f8f8f8;
+}
+
+.status-view.sql {
+  font-size: 9px;
+  font-weight: bold;
+  color: #2b579a;
+  padding: 1px 4px;
+}
+
+.rb-dd {
+  position: relative;
+}
+
+@media (pointer: coarse) {
+  .qd-grid td,
+  .qd-grid th {
+    height: 34px;
+  }
+  .qd-grid td input:not([type='checkbox']),
+  .qd-grid td select {
+    height: 33px;
+    font-size: 15px;
+  }
+  .qd-selrow td,
+  .qd-selrow th {
+    height: 14px;
+  }
+}

@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { createEmptyDatabase, type TableDesign } from './data/db';
 import { loadDatabase, saveDatabase } from './data/storage';
-import type { Database, DocKind, ObjectKind } from './data/types';
+import type { Database, DocKind, ObjectKind, QbeColumn, QueryDef } from './data/types';
 
-export type ViewMode = 'datasheet' | 'design';
+export type ViewMode = 'datasheet' | 'design' | 'sql';
 
 export interface SortSpec {
   fieldId: string;
@@ -29,6 +29,14 @@ export interface DocTab {
   sort?: SortSpec[];
   filters?: ColumnFilter[];
   filterOn?: boolean;
+  /** Розширений фільтр режиму таблиці (бланк з умовами й сортуванням). */
+  advFilter?: QbeColumn[];
+  /** Чернетка конструктора запиту або розширеного фільтра. */
+  queryDraft?: QueryDef;
+  /** Для вкладки розширеного фільтра — вкладка таблиці, до якої він застосовується. */
+  parentKey?: string;
+  /** Лічильник запусків запиту: збільшується, щоб виконати запит повторно. */
+  runSeq?: number;
 }
 
 export interface AppState {
@@ -119,7 +127,18 @@ export function openObject(kind: ObjectKind, objectId: string, view: ViewMode = 
     return;
   }
   const tab: DocTab = { key: `tab${++tabSeq}`, kind, objectId, view };
+  if (kind === 'query') {
+    const q = state.db.queries.find((x) => x.id === objectId);
+    if (q) tab.queryDraft = structuredClone(q);
+  }
   setState({ tabs: [...state.tabs, tab], activeKey: tab.key, backstage: false, selectedObjectId: objectId });
+}
+
+/** Відкриває вкладку з довільними параметрами (новий запит, розширений фільтр). */
+export function openTab(tab: Omit<DocTab, 'key'>) {
+  const t: DocTab = { ...tab, key: `tab${++tabSeq}` };
+  setState({ tabs: [...state.tabs, t], activeKey: t.key, backstage: false });
+  return t.key;
 }
 
 /** Відкриває (або активує) вікно «Зв'язки». */
@@ -273,7 +292,11 @@ export type CommandId =
   | 'hideTable'
   | 'directRelationships'
   | 'allRelationships'
-  | 'closeTab';
+  | 'closeTab'
+  | 'run'
+  | 'advancedFilter'
+  | 'insertColumns'
+  | 'deleteColumns';
 
 export interface CommandInfo {
   run: () => void;

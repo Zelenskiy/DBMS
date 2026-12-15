@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { exportDatabase, newDatabase, newTable, renameDatabase, requestCloseTab, saveActive, switchView } from '../actions';
+import { exportDatabase, newDatabase, newTable, openDemoDatabase, renameDatabase, requestCloseTab, saveActive, switchView } from '../actions';
 import { activeTab, setState, useAppState, useDialogs, type DialogRequest } from '../store';
 import { AccessLogo, Icon } from './icons';
 import { fullscreenSupported, toggleFullscreen, useIsFullscreen } from './Splash';
@@ -26,17 +26,32 @@ export function TitleBar() {
   );
 }
 
-const VIEW_LABEL: Record<string, string> = { datasheet: 'Режим таблиці', design: 'Режим конструктора' };
+const VIEW_LABEL: Record<string, string> = { datasheet: 'Режим таблиці', design: 'Режим конструктора', sql: 'Режим SQL' };
 
 export function StatusBar() {
   const tab = useAppState((s) => activeTab(s));
   const status = useAppState((s) => s.statusText);
-  const filtered = tab?.view === 'datasheet' && tab.filterOn && (tab.filters?.length ?? 0) > 0;
+  const filtered = tab?.view === 'datasheet' && tab.filterOn && ((tab.filters?.length ?? 0) > 0 || !!tab.advFilter?.length);
   return (
     <div className="status-bar">
-      <span className="status-text">{tab ? (status !== 'Готово' ? status : tab.kind === 'relationships' ? 'Готово' : VIEW_LABEL[tab.view]) : status}</span>
+      <span className="status-text">
+        {tab ? (status !== 'Готово' ? status : tab.kind === 'relationships' || tab.kind === 'filter' ? 'Готово' : VIEW_LABEL[tab.view]) : status}
+      </span>
       <span className="status-right">
         {filtered && <span className="status-flag">Відфільтровано</span>}
+        {tab?.kind === 'query' && (
+          <>
+            <button className={`status-view${tab.view === 'datasheet' ? ' on' : ''}`} title="Режим таблиці" onClick={() => switchView('datasheet')}>
+              <Icon name="datasheetView" size={14} />
+            </button>
+            <button className={`status-view sql${tab.view === 'sql' ? ' on' : ''}`} title="Режим SQL" onClick={() => switchView('sql')}>
+              SQL
+            </button>
+            <button className={`status-view${tab.view === 'design' ? ' on' : ''}`} title="Конструктор" onClick={() => switchView('design')}>
+              <Icon name="designView" size={14} />
+            </button>
+          </>
+        )}
         {tab?.kind === 'table' && (
           <>
             <button
@@ -66,10 +81,13 @@ export function DocTabs() {
         const name =
           t.kind === 'relationships'
             ? 'Зв’язки'
-            : t.objectId
-              ? (db.tables.find((x) => x.id === t.objectId)?.name ?? '?')
-              : (t.draft?.name ?? 'Таблиця');
-        const icon = t.kind === 'relationships' ? 'relationships' : t.view === 'design' ? 'tableDesign' : 'table';
+            : t.kind === 'query' || t.kind === 'filter'
+              ? (t.queryDraft?.name ?? 'Запит')
+              : t.objectId
+                ? (db.tables.find((x) => x.id === t.objectId)?.name ?? '?')
+                : (t.draft?.name ?? 'Таблиця');
+        const icon =
+          t.kind === 'relationships' ? 'relationships' : t.kind === 'query' ? 'query' : t.kind === 'filter' ? 'filter' : t.view === 'design' ? 'tableDesign' : 'table';
         return (
           <div
             key={t.key}
@@ -157,6 +175,10 @@ export function Backstage({ onImport }: { onImport: () => void }) {
               <button className="bs-tile" onClick={exportDatabase}>
                 <Icon name="exportFile" size={48} />
                 <span>Зберегти базу у файл</span>
+              </button>
+              <button className="bs-tile" onClick={openDemoDatabase}>
+                <Icon name="relationships" size={48} />
+                <span>Навчальна база «Автобуси та маршрути»</span>
               </button>
             </div>
             <p className="bs-note">
