@@ -35,9 +35,10 @@ export function NavPane() {
   const prep = <T extends { id: string; name: string }>(list: T[]) =>
     [...list].filter((t) => !q || t.name.toLocaleLowerCase('uk').includes(q)).sort((a, b) => a.name.localeCompare(b.name, 'uk'));
 
-  // Як в Access, показуються лише категорії, у яких є об'єкти (таблиці — завжди).
-  const groups: Group[] = [{ kind: 'table', label: 'Таблиці', icon: 'table', items: prep(tables) }];
-  if (queries.length) groups.push({ kind: 'query', label: 'Запити', icon: 'query', items: prep(queries) });
+  const groups: Group[] = [
+    { kind: 'table', label: 'Таблиці', icon: 'table', items: prep(tables) },
+    { kind: 'query', label: 'Запити', icon: 'query', items: prep(queries) },
+  ];
 
   const open = (kind: ObjectKind, id: string, design = false) => openObject(kind, id, design ? 'design' : 'datasheet');
 
@@ -133,6 +134,9 @@ export function NavPane() {
                   ))}
                 {isOpen && g.kind === 'table' && tables.length === 0 && (
                   <div className="nav-empty">Таблиць ще немає. Створіть таблицю на вкладці «Створення».</div>
+                )}
+                {isOpen && g.kind === 'query' && queries.length === 0 && (
+                  <div className="nav-empty">Збережених запитів ще немає. Створіть запит: «Створення» → «Макет запиту», потім «Зберегти».</div>
                 )}
               </div>
             );

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { exportDatabase, newQueryDesign, newTable, newTableDesign, renameDatabase, switchView } from '../actions';
 import type { ViewMode } from '../store';
 import { activeTab, openRelationships, runCommand, setState, useAppState, useCommands, type CommandId } from '../store';
@@ -135,6 +135,16 @@ const VIEW_INFO: Record<ViewMode, { label: string; icon: string }> = {
   sql: { label: 'Режим SQL', icon: 'sql' },
 };
 
+/**
+ * Стрічка прокручується горизонтально (overflow), тож меню з position: absolute обрізалося б.
+ * Тому випадне меню позиціонується відносно вікна під кнопкою.
+ */
+function menuPos(anchor: HTMLElement | null): CSSProperties | undefined {
+  if (!anchor) return undefined;
+  const r = anchor.getBoundingClientRect();
+  return { position: 'fixed', top: r.bottom, left: Math.max(0, Math.min(r.left, window.innerWidth - 200)) };
+}
+
 function ViewGroup() {
   const tab = useAppState((s) => activeTab(s));
   const [open, setOpen] = useState(false);
@@ -160,7 +170,7 @@ function ViewGroup() {
           Подання ▾
         </button>
         {open && (
-          <div className="dropdown-menu">
+          <div className="dropdown-menu" style={menuPos(ref.current)}>
             {views.map((v) => (
               <button
                 key={v}
@@ -197,7 +207,7 @@ function AdvancedMenu() {
     <div className="rb-dd" ref={ref}>
       <Small icon="filter" label="Додатково ▾" onClick={() => setOpen(!open)} disabled={!can('advancedFilter') && !can('clearFilters')} />
       {open && (
-        <div className="dropdown-menu">
+        <div className="dropdown-menu" style={menuPos(ref.current)}>
           <button disabled={!can('clearFilters')} onClick={() => (setOpen(false), runCommand('clearFilters'))}>
             <Icon name="clearFilter" /> Очистити всі фільтри
           </button>
