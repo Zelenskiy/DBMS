@@ -2315,3 +2315,1015 @@ button {
     height: 14px;
   }
 }
+
+/* =================== Форми та звіти =================== */
+
+.fc {
+  position: absolute;
+  overflow: hidden;
+  padding: 1px 3px;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: clip;
+  margin: 0;
+}
+
+.fc.multi,
+textarea.fc {
+  white-space: pre-wrap;
+}
+
+.fc-line {
+  padding: 0;
+  overflow: visible;
+  border: none !important;
+  background: transparent !important;
+}
+
+.fc-line-svg {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.fc-rectangle {
+  padding: 0;
+}
+
+.fc-check {
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fc-check input {
+  margin: 0;
+  width: 13px;
+  height: 13px;
+}
+
+.fc-checkmark {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid #7a7a7a;
+  background: #fff;
+  position: relative;
+}
+
+.fc-checkmark.on::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 0;
+  width: 4px;
+  height: 8px;
+  border: solid #222;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.fc-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #adadad !important;
+  border-radius: 2px;
+  background: linear-gradient(#fdfdfd, #ececec);
+}
+
+.fc-button.live:hover:not(:disabled) {
+  background: #e5f1fb;
+  border-color: #0078d7 !important;
+}
+
+.fc-button.live:active:not(:disabled) {
+  background: #cce4f7;
+}
+
+.fc.live {
+  outline: none;
+  font-family: inherit;
+}
+
+input.fc.live,
+textarea.fc.live,
+select.fc.live {
+  resize: none;
+}
+
+input.fc.live:focus,
+textarea.fc.live:focus,
+select.fc.live:focus {
+  box-shadow: 0 0 0 1px #f0a30a inset;
+}
+
+.fc.live.ro {
+  cursor: default;
+}
+
+.fc-combo {
+  padding: 0 0 0 2px;
+}
+
+/* ---------------- Режим форми ---------------- */
+
+.form-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+
+.fv-fixed {
+  flex: none;
+  display: flex;
+  overflow: hidden;
+  border-bottom: 1px solid #e1dfdd;
+}
+
+.fv-fixed:last-of-type {
+  border-bottom: none;
+}
+
+.fv-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.fv-record {
+  display: flex;
+  min-width: max-content;
+}
+
+.fv-record.lines {
+  border-bottom: 1px solid #a5a5a5;
+}
+
+.fv-record.cur .fv-section {
+  box-shadow: inset 0 0 0 1px #f4c26b;
+}
+
+.fv-section {
+  position: relative;
+  flex: none;
+}
+
+.fv-selector {
+  flex: none;
+  width: 16px;
+  background: #f3f2f1;
+  border-right: 1px solid #d2d0ce;
+  font-size: 10px;
+  color: #444;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 3px;
+  user-select: none;
+}
+
+.fv-selector.cur {
+  background: #e1dfdd;
+}
+
+.fv-selector.blank {
+  background: transparent;
+  border-right-color: transparent;
+}
+
+.fv-error {
+  color: #a4262c;
+  white-space: pre-wrap;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* ---------------- Звіти ---------------- */
+
+.rpt-view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: #fff;
+}
+
+.rpt-continuous {
+  position: relative;
+}
+
+.rpt-page-body {
+  position: absolute;
+  top: 0;
+}
+
+.rpt-band {
+  position: absolute;
+  left: 0;
+  overflow: hidden;
+}
+
+.rpt-preview {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rpt-preview-area {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: #9b9b9b;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 16px;
+}
+
+.rpt-preview-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  justify-content: center;
+}
+
+.rpt-page-wrap {
+  flex: none;
+  position: relative;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+  background: #fff;
+}
+
+.rpt-page {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: #fff;
+  transform-origin: 0 0;
+  overflow: hidden;
+}
+
+.rpt-zoom-label {
+  color: var(--muted);
+}
+
+.print-root {
+  display: none;
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  #root {
+    display: none !important;
+  }
+
+  .print-root {
+    display: block !important;
+  }
+
+  .print-page {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .print-page .rpt-page-wrap {
+    box-shadow: none;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* ---------------- Конструктор форм і звітів ---------------- */
+
+.dz-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dz {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.dz-main {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  background: #b9b9b9;
+  outline: none;
+  position: relative;
+}
+
+.dz-main.tool .dz-sec {
+  cursor: crosshair;
+}
+
+.dz-canvas {
+  min-height: 100%;
+  background: #b9b9b9;
+  padding-bottom: 40px;
+}
+
+.dz-ruler-top {
+  display: flex;
+  height: 18px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #f3f2f1;
+  border-bottom: 1px solid #c8c6c4;
+}
+
+.dz-corner {
+  width: 18px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid #c8c6c4;
+  background: #f3f2f1;
+}
+
+.dz-corner span {
+  width: 9px;
+  height: 9px;
+  border: 1px solid #8a8886;
+  background: #fff;
+}
+
+.dz-corner span.on {
+  background: #000;
+}
+
+.dz-ruler-h,
+.dz-ruler-v {
+  position: relative;
+  background: #fff;
+  flex: none;
+  overflow: hidden;
+}
+
+.dz-ruler-v {
+  width: 18px;
+  border-right: 1px solid #c8c6c4;
+  background: #f3f2f1;
+}
+
+.dz-tick {
+  position: absolute;
+  background: #8a8886;
+}
+
+.dz-ruler-h .dz-tick {
+  left: var(--at);
+  bottom: 0;
+  width: 1px;
+  height: 3px;
+}
+
+.dz-ruler-h .dz-tick.half {
+  height: 6px;
+}
+
+.dz-ruler-h .dz-tick.major {
+  height: 18px;
+  background: transparent;
+}
+
+.dz-ruler-v .dz-tick {
+  top: var(--at);
+  right: 0;
+  height: 1px;
+  width: 3px;
+}
+
+.dz-ruler-v .dz-tick.half {
+  width: 6px;
+}
+
+.dz-ruler-v .dz-tick.major {
+  width: 18px;
+  background: transparent;
+}
+
+.dz-tick[data-n]::after {
+  content: attr(data-n);
+  position: absolute;
+  font-size: 9px;
+  color: #444;
+}
+
+.dz-ruler-h .dz-tick[data-n]::after {
+  left: -3px;
+  top: 2px;
+}
+
+.dz-ruler-v .dz-tick[data-n]::after {
+  top: -6px;
+  right: 6px;
+}
+
+.dz-bar {
+  height: 18px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 4px;
+  background: linear-gradient(#f3f2f1, #e1dfdd);
+  border-top: 1px solid #c8c6c4;
+  border-bottom: 1px solid #c8c6c4;
+  font-size: 11.5px;
+  user-select: none;
+  white-space: nowrap;
+  position: relative;
+}
+
+.dz-bar.sel {
+  background: #1f1f1f;
+  color: #fff;
+}
+
+.dz-bar-sel {
+  width: 9px;
+  height: 9px;
+  border: 1px solid #8a8886;
+  background: #fff;
+  margin-right: 4px;
+}
+
+.dz-bar.sel .dz-bar-sel {
+  background: #000;
+  border-color: #fff;
+}
+
+.dz-bar-arrow {
+  font-size: 8px;
+}
+
+.dz-sec-row {
+  display: flex;
+}
+
+.dz-sec {
+  position: relative;
+  flex: none;
+  user-select: none;
+  background-image: linear-gradient(to right, rgba(0, 0, 0, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.16) 1px, transparent 1px),
+    radial-gradient(circle, rgba(0, 0, 0, 0.28) 0.6px, transparent 0.7px);
+  background-size:
+    37.795px 37.795px,
+    37.795px 37.795px,
+    7.559px 7.559px;
+  background-position:
+    -1px 0,
+    0 -1px,
+    -3.78px -3.78px;
+}
+
+.dz-sec-resize {
+  height: 5px;
+  margin-top: -2px;
+  margin-bottom: -3px;
+  position: relative;
+  z-index: 2;
+  cursor: ns-resize;
+}
+
+.dz-width-grip {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  width: 6px;
+  height: 100%;
+  cursor: ew-resize;
+  z-index: 2;
+}
+
+.dz-ctl {
+  cursor: default;
+}
+
+.dz-ctl.fc-label,
+.dz-ctl.fc-textBox,
+.dz-ctl.fc-comboBox {
+  outline: 1px dotted rgba(0, 0, 0, 0.25);
+}
+
+.dz-ctl.fc-textBox,
+.dz-ctl.fc-comboBox {
+  color: #333 !important;
+}
+
+.dz-ctl.fc-comboBox {
+  display: flex;
+  padding-right: 0;
+}
+
+.dz-combo-text {
+  flex: 1;
+  overflow: hidden;
+}
+
+.dz-combo-arrow {
+  flex: none;
+  width: 16px;
+  text-align: center;
+  background: #e1dfdd;
+  border-left: 1px solid #c8c6c4;
+}
+
+.dz-ctl.fc-line {
+  overflow: visible;
+}
+
+.dz-ctl.sel {
+  overflow: visible;
+  outline: 1px solid #f0a30a !important;
+  z-index: 1;
+}
+
+.dz-ctl.hidden-ctl {
+  opacity: 0.55;
+}
+
+.dz-handle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: #f0a30a;
+  border: 1px solid #fff;
+  z-index: 2;
+}
+
+.dz-handle.move {
+  width: 9px;
+  height: 9px;
+  background: #8a5a00;
+  cursor: move;
+}
+
+.h-nw {
+  left: -5px;
+  top: -5px;
+  cursor: nwse-resize;
+}
+.h-nw.move {
+  left: -7px;
+  top: -7px;
+}
+.h-n {
+  left: calc(50% - 3px);
+  top: -4px;
+  cursor: ns-resize;
+}
+.h-ne {
+  right: -4px;
+  top: -4px;
+  cursor: nesw-resize;
+}
+.h-e {
+  right: -4px;
+  top: calc(50% - 3px);
+  cursor: ew-resize;
+}
+.h-se {
+  right: -4px;
+  bottom: -4px;
+  cursor: nwse-resize;
+}
+.h-s {
+  left: calc(50% - 3px);
+  bottom: -4px;
+  cursor: ns-resize;
+}
+.h-sw {
+  left: -4px;
+  bottom: -4px;
+  cursor: nesw-resize;
+}
+.h-w {
+  left: -4px;
+  top: calc(50% - 3px);
+  cursor: ew-resize;
+}
+
+.dz-marquee {
+  position: absolute;
+  border: 1px dotted #000;
+  pointer-events: none;
+}
+
+.dz-create {
+  position: absolute;
+  border: 1px solid #000;
+  pointer-events: none;
+}
+
+.dz-inline-edit {
+  width: 100%;
+  height: 100%;
+  border: none;
+  outline: none;
+  padding: 0;
+  font: inherit;
+  background: #fff;
+}
+
+/* ---------------- Бічні області ---------------- */
+
+.side-pane {
+  flex: none;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-left: 1px solid var(--border);
+  min-height: 0;
+}
+
+.field-list {
+  width: 230px;
+}
+
+.side-pane-title {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  font-size: 14px;
+  color: #333;
+}
+
+.side-pane-title button {
+  border: none;
+  background: none;
+  font-size: 16px;
+  padding: 0 4px;
+}
+
+.side-pane-title button:hover {
+  background: var(--hover);
+}
+
+.side-pane-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 8px 8px;
+}
+
+.side-pane-foot {
+  flex: none;
+  border-top: 1px solid var(--border-light);
+  padding: 6px 8px;
+}
+
+.fl-caption {
+  color: var(--muted);
+  margin: 6px 0 4px;
+}
+
+.fl-group-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  padding: 3px 0;
+}
+
+.btnlike {
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+
+.btnlike:hover {
+  background: var(--hover);
+}
+
+.fl-item {
+  padding: 2px 6px 2px 22px;
+  cursor: grab;
+}
+
+.fl-item:hover {
+  background: var(--select);
+}
+
+.fl-item.disabled {
+  color: #999;
+  cursor: default;
+}
+
+.fl-empty {
+  color: var(--muted);
+  padding-left: 22px;
+}
+
+.linklike {
+  border: none;
+  background: none;
+  color: #0063b1;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ps-type {
+  padding: 0 8px 4px;
+  color: #444;
+}
+
+.ps-object {
+  margin: 0 8px 6px;
+  height: 22px;
+}
+
+.ps-tabs {
+  display: flex;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ps-tabs button {
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: none;
+  padding: 3px 7px;
+  margin-bottom: -1px;
+}
+
+.ps-tabs button.on {
+  border-color: var(--border);
+  background: #fff;
+  border-bottom: 1px solid #fff;
+}
+
+.ps-grid {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-top: none;
+}
+
+.ps-row {
+  display: grid;
+  grid-template-columns: 46% 54%;
+  border-bottom: 1px solid #ebebeb;
+  min-height: 20px;
+}
+
+.ps-label {
+  padding: 2px 6px;
+  border-right: 1px solid #ebebeb;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-row select,
+.ps-input input {
+  width: 100%;
+  border: none;
+  height: 20px;
+  padding: 0 4px;
+  background: transparent;
+  min-width: 0;
+}
+
+.ps-row:focus-within {
+  background: #e5f1fb;
+}
+
+.ps-input {
+  display: flex;
+  min-width: 0;
+}
+
+.ps-input .ps-color {
+  flex: none;
+  width: 22px;
+  padding: 1px;
+  height: 20px;
+}
+
+.ps-empty {
+  padding: 8px;
+  color: var(--muted);
+}
+
+.group-pane {
+  flex: none;
+  max-height: 40%;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-top: 1px solid var(--border);
+}
+
+.gp-body {
+  overflow: auto;
+  padding: 0 10px 8px;
+}
+
+.gp-level {
+  border: 1px solid #c8c6c4;
+  background: #f8f8f8;
+  margin-bottom: 4px;
+  padding: 3px 6px;
+}
+
+.gp-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gp-line select {
+  height: 22px;
+}
+
+.gp-more {
+  margin-top: 4px;
+}
+
+.gp-tools {
+  margin-left: auto;
+  display: flex;
+  gap: 2px;
+}
+
+.gp-tools button {
+  border: 1px solid transparent;
+  background: none;
+  padding: 0 4px;
+  font-size: 10px;
+}
+
+.gp-tools button:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--border);
+}
+
+.gp-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.gp-add {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.gp-plus {
+  font-size: 14px;
+  color: #217346;
+}
+
+.gp-hint {
+  color: var(--muted);
+}
+
+.btn.small {
+  min-width: 0;
+  padding: 1px 8px;
+}
+
+/* ---------------- Стрічка: конструктор форм ---------------- */
+
+.rb-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, 30px);
+  grid-template-rows: repeat(2, 30px);
+  gap: 2px;
+  border: 1px solid #d2d0ce;
+  background: #fff;
+  padding: 2px;
+  align-self: center;
+}
+
+.rb-tool {
+  border: 1px solid transparent;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.rb-tool:hover {
+  background: var(--hover);
+}
+
+.rb-tool.pressed {
+  background: #cfcfcf;
+  border-color: #b5b5b5;
+}
+
+.rb-font {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: center;
+  height: 100%;
+}
+
+.rb-font-row {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+
+.rb-font-row select {
+  height: 22px;
+}
+
+.rb-font-name {
+  width: 130px;
+}
+
+.rb-icon {
+  border: 1px solid transparent;
+  background: none;
+  height: 24px;
+  width: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.rb-icon:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.rb-icon.pressed {
+  background: #cfcfcf;
+  border-color: #b5b5b5;
+}
+
+.rb-icon:disabled {
+  opacity: 0.4;
+}
+
+.rb-color {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+}
+
+.rb-color:hover {
+  background: var(--hover);
+}
+
+.rb-color span {
+  font-weight: 600;
+  border-bottom: 4px solid #000;
+  line-height: 1;
+}
+
+.rb-color.wide span {
+  font-weight: 400;
+}
+
+.rb-color input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}

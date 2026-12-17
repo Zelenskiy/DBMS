@@ -1,5 +1,17 @@
 import { useRef, useState } from 'react';
-import { copyObjectInteractive, deleteObjectInteractive, newQueryDesign, newTable, newTableDesign, renameObjectInteractive } from '../actions';
+import {
+  copyObjectInteractive,
+  createAutoForm,
+  createAutoReport,
+  deleteObjectInteractive,
+  newFormDesign,
+  newQueryDesign,
+  newReportDesign,
+  newTable,
+  newTableDesign,
+  printReportById,
+  renameObjectInteractive,
+} from '../actions';
 import type { ObjectKind } from '../data/types';
 import { openObject, setState, useAppState } from '../store';
 import { ContextMenu, type MenuState } from './ContextMenu';
@@ -15,6 +27,8 @@ interface Group {
 export function NavPane() {
   const tables = useAppState((s) => s.db.tables);
   const queries = useAppState((s) => s.db.queries);
+  const forms = useAppState((s) => s.db.forms);
+  const reports = useAppState((s) => s.db.reports);
   const selected = useAppState((s) => s.selectedObjectId);
   const collapsed = useAppState((s) => s.navCollapsed);
   const [search, setSearch] = useState('');
@@ -38,6 +52,8 @@ export function NavPane() {
   const groups: Group[] = [
     { kind: 'table', label: 'Таблиці', icon: 'table', items: prep(tables) },
     { kind: 'query', label: 'Запити', icon: 'query', items: prep(queries) },
+    { kind: 'form', label: 'Форми', icon: 'form', items: prep(forms) },
+    { kind: 'report', label: 'Звіти', icon: 'report', items: prep(reports) },
   ];
 
   const open = (kind: ObjectKind, id: string, design = false) => openObject(kind, id, design ? 'design' : 'datasheet');
@@ -48,8 +64,14 @@ export function NavPane() {
       x,
       y,
       items: [
-        { label: 'Відкрити', icon: 'datasheetView', onClick: () => open(kind, id) },
+        { label: 'Відкрити', icon: kind === 'form' ? 'form' : kind === 'report' ? 'report' : 'datasheetView', onClick: () => open(kind, id) },
         ...(kind === 'query' ? [{ label: 'Режим SQL', icon: 'sql', onClick: () => openSql(id) }] : []),
+        ...(kind === 'report'
+          ? [
+              { label: 'Попередній перегляд', icon: 'preview', onClick: () => openObject('report', id, 'preview') },
+              { label: 'Друк…', icon: 'print', onClick: () => printReportById(id) },
+            ]
+          : []),
         { label: 'Конструктор', icon: 'designView', onClick: () => open(kind, id, true) },
         { separator: true },
         { label: 'Перейменувати', icon: 'rename', onClick: () => renameObjectInteractive(id, kind) },
@@ -84,6 +106,11 @@ export function NavPane() {
                 { label: 'Створити таблицю', icon: 'table', onClick: newTable },
                 { label: 'Конструктор таблиць', icon: 'tableDesign', onClick: newTableDesign },
                 { label: 'Макет запиту', icon: 'query', onClick: newQueryDesign },
+                { separator: true },
+                { label: 'Форма', icon: 'form', onClick: () => createAutoForm() },
+                { label: 'Конструктор форм', icon: 'formDesign', onClick: () => newFormDesign() },
+                { label: 'Звіт', icon: 'report', onClick: () => createAutoReport() },
+                { label: 'Конструктор звітів', icon: 'reportDesign', onClick: () => newReportDesign() },
               ],
             });
           }}
@@ -105,7 +132,7 @@ export function NavPane() {
                     <div
                       key={t.id}
                       tabIndex={0}
-                      draggable
+                      draggable={g.kind === 'table' || g.kind === 'query'}
                       onDragStart={(e) => {
                         e.dataTransfer.setData(g.kind === 'table' ? 'application/x-webaccess-table' : 'application/x-webaccess-query', t.id);
                         e.dataTransfer.effectAllowed = 'copy';
@@ -136,6 +163,12 @@ export function NavPane() {
                   ))}
                 {isOpen && g.kind === 'table' && tables.length === 0 && (
                   <div className="nav-empty">Таблиць ще немає. Створіть таблицю на вкладці «Створення».</div>
+                )}
+                {isOpen && g.kind === 'form' && forms.length === 0 && (
+                  <div className="nav-empty">Форм ще немає. Виберіть таблицю й натисніть «Створення» → «Форма».</div>
+                )}
+                {isOpen && g.kind === 'report' && reports.length === 0 && (
+                  <div className="nav-empty">Звітів ще немає. Виберіть таблицю й натисніть «Створення» → «Звіт».</div>
                 )}
                 {isOpen && g.kind === 'query' && queries.length === 0 && (
                   <div className="nav-empty">Збережених запитів ще немає. Створіть запит: «Створення» → «Макет запиту», потім «Зберегти».</div>

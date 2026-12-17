@@ -18,6 +18,25 @@ import { newField } from './data/fieldTypes';
 import { deleteQuery, duplicateQuery, newQuery, renameQuery, saveQuery, validateQuery } from './data/query';
 import { downloadDatabase, parseDatabase } from './data/storage';
 import { sqlToQuery } from './sql/parse';
+import {
+  autoForm,
+  autoReport,
+  blankReport,
+  deleteForm,
+  deleteReport,
+  duplicateForm,
+  duplicateReport,
+  findSource,
+  isFormNameTaken,
+  isReportNameTaken,
+  newForm,
+  renameForm,
+  renameReport,
+  renameSourceReferences,
+  saveForm,
+  saveReport,
+  suggestFormName,
+} from './data/forms';
 import type { Database, ObjectKind } from './data/types';
 import {
   activeTab,
@@ -161,6 +180,19 @@ export async function switchView(view: ViewMode, tabKey = getState().activeKey) 
     updateTab(tab.key, { view, runSeq: (tab.runSeq ?? 0) + 1 });
     return;
   }
+  if (tab.kind === 'form' || tab.kind === 'report') {
+    if (tab.view === 'form' || tab.view === 'datasheet') {
+      const hook = beforeCloseHooks.get(tab.key);
+      if (hook && !(await hook())) return;
+    }
+    updateTab(tab.key, {
+      view,
+      returnView: view === 'preview' ? (tab.view === 'preview' ? tab.returnView : tab.view) : undefined,
+      showProps: view === 'design' ? (tab.showProps ?? true) : tab.showProps,
+      runSeq: (tab.runSeq ?? 0) + 1,
+    });
+    return;
+  }
   if (tab.kind !== 'table') return;
   if (tab.view === 'design' && tab.dirty) {
     const ok = await confirm('Спочатку потрібно зберегти таблицю.\n\nЗберегти зараз?', 'WebAccess', 'question');
@@ -182,13 +214,19 @@ export async function switchView(view: ViewMode, tabKey = getState().activeKey) 
 export async function requestCloseTab(key: string): Promise<boolean> {
   const tab = getState().tabs.find((t) => t.key === key);
   if (!tab) return true;
-  if (tab.dirty && tab.kind !== 'filter' && (tab.kind === 'query' || tab.view === 'design')) {
+  if (tab.dirty && tab.kind !== 'filter' && (tab.kind === 'query' || tab.kind === 'form' || tab.kind === 'report' || tab.view === 'design')) {
     const isQuery = tab.kind === 'query';
-    const name = (isQuery ? tab.queryDraft?.name : tab.draft?.name) ?? '';
+    const name = (isQuery ? tab.queryDraft?.name : tab.kind === 'form' ? tab.formDraft?.name : tab.kind === 'report' ? tab.reportDraft?.name : tab.draft?.name) ?? '';
+    const what = isQuery ? 'запиту' : tab.kind === 'form' ? 'форми' : tab.kind === 'report' ? 'звіту' : 'таблиці';
+    if (tab.kind === 'form' || tab.kind === 'report') {
+      // спершу дати режиму форми зберегти поточний запис
+      const hook = beforeCloseHooks.get(key);
+      if (hook && !(await hook())) return false;
+    }
     const r = await showDialog({
       title: 'WebAccess',
       icon: 'warning',
-      message: `Зберегти зміни до структури ${isQuery ? 'запиту' : 'таблиці'} «${name}»?`,
+      message: `Зберегти зміни до структури ${what} «${name}»?`,
       buttons: [
         { label: 'Так', value: 'yes', primary: true },
         { label: 'Ні', value: 'no' },
@@ -196,7 +234,7 @@ export async function requestCloseTab(key: string): Promise<boolean> {
       ],
     });
     if (r.button === 'cancel') return false;
-    if (r.button === 'yes' && !(await (isQuery ? saveQueryTab(key) : saveDesign(key)))) return false;
+    if (r.button === 'yes' && !(await (isQuery ? saveQueryTab(key) : tab.kind === 'form' ? saveFormTab(key) : tab.kind === 'report' ? saveReportTab(key) : saveDesign(key)))) return false;
   }
   const hook = beforeCloseHooks.get(key);
   if (hook && !(await hook())) return false;
@@ -236,7 +274,10 @@ export async function renameObjectInteractive(id: string, kind: ObjectKind = 'ta
   const name = await prompt('Перейменування', `Нове ім’я (${k.one}):`, obj.name);
   if (name === null || name === obj.name) return;
   try {
-    setDb(kind === 'table' ? renameTable(getState().db, id, name) : renameQuery(getState().db, id, name));
+    const db = getState().db;
+    if (kind === 'form') setDb(renameForm(db, id, name));
+    else if (kind === 'report') setDb(renameReport(db, id, name));
+    else setDb(renameSourceReferences(kind === 'table' ? renameTable(db, id, name) : renameQuery(db, id, name), obj.name, name.trim()));
   } catch (e) {
     reportError(e);
   }
@@ -257,7 +298,8 @@ export async function deleteObjectInteractive(id: string, kind: ObjectKind = 'ta
   }
   if (!(await confirm(`Видалити ${k.acc} «${obj.name}»?${extra}\n\nЦю дію неможливо скасувати.`))) return;
   closeTabsForObject(id);
-  setDb(kind === 'table' ? deleteTable(getState().db, id) : deleteQuery(getState().db, id));
+  const db = getState().db;
+  setDb(kind === 'table' ? deleteTable(db, id) : kind === 'query' ? deleteQuery(db, id) : kind === 'form' ? deleteForm(db, id) : deleteReport(db, id));
   setState({ selectedObjectId: null });
 }
 
@@ -267,7 +309,14 @@ export async function copyObjectInteractive(id: string, kind: ObjectKind = 'tabl
   const name = await prompt('Вставлення як', 'Ім’я об’єкта:', `Копія ${obj.name}`);
   if (name === null) return;
   try {
-    const r = kind === 'table' ? duplicateTable(getState().db, id, name, true) : duplicateQuery(getState().db, id, name);
+    const db = getState().db;
+    if (kind === 'form' || kind === 'report') {
+      const r = kind === 'form' ? duplicateForm(db, id, name) : duplicateReport(db, id, name);
+      setDb(r.db);
+      setState({ selectedObjectId: 'form' in r ? r.form.id : r.report.id });
+      return;
+    }
+    const r = kind === 'table' ? duplicateTable(db, id, name, true) : duplicateQuery(db, id, name);
     setDb(r.db);
     setState({ selectedObjectId: 'table' in r ? r.table.id : r.query.id });
   } catch (e) {
@@ -405,6 +454,132 @@ export async function renameDatabase() {
 export function saveActive() {
   const tab = activeTab();
   if (tab?.kind === 'query') return saveQueryTab(tab.key);
+  if (tab?.kind === 'form') return saveFormTab(tab.key);
+  if (tab?.kind === 'report') return saveReportTab(tab.key);
   if (tab?.kind === 'table' && tab.view === 'design') return saveDesign(tab.key);
   return Promise.resolve(true);
 }
+
+/* ---------------------------- Форми та звіти ---------------------------- */
+
+/** Таблиця чи запит, вибрані в області навігації (або відкриті в активній вкладці). */
+function selectedSourceName(): string | null {
+  const st = getState();
+  const id = st.selectedObjectId ?? activeTab()?.objectId;
+  const t = st.db.tables.find((x) => x.id === id);
+  if (t) return t.name;
+  const q = st.db.queries.find((x) => x.id === id);
+  return q ? q.name : null;
+}
+
+async function needSource(): Promise<string | null> {
+  const src = selectedSourceName();
+  if (!src) {
+    await alertInfo('Виберіть таблицю або запит в області навігації, а потім натисніть цю кнопку ще раз.\n\nФорму чи звіт буде створено на основі вибраного об’єкта.', 'Створення');
+    return null;
+  }
+  return src;
+}
+
+/** Створення → Форма / Кілька елементів / Таблиця: автоматична форма для вибраної таблиці чи запиту. */
+export async function createAutoForm(layout: 'columnar' | 'tabular' | 'datasheet' = 'columnar') {
+  const src = await needSource();
+  if (!src) return;
+  const db = getState().db;
+  const f = autoForm(db, src, layout, suggestFormName(db, src, 'form'));
+  openTab({ kind: 'form', view: layout === 'datasheet' ? 'datasheet' : 'form', formDraft: f, dirty: true });
+}
+
+/** Створення → Конструктор форм / Пуста форма. */
+export function newFormDesign(blank = false) {
+  const db = getState().db;
+  const f = newForm(suggestFormName(db, 'Форма', 'form'));
+  openTab({ kind: 'form', view: 'design', formDraft: f, dirty: true, showProps: !blank, showFields: blank });
+}
+
+/** Створення → Звіт: табличний звіт для вибраної таблиці чи запиту. */
+export async function createAutoReport() {
+  const src = await needSource();
+  if (!src) return;
+  const db = getState().db;
+  const r = autoReport(db, src, suggestFormName(db, src, 'report'));
+  openTab({ kind: 'report', view: 'report', reportDraft: r, dirty: true });
+}
+
+/** Створення → Конструктор звітів / Пустий звіт. */
+export function newReportDesign(blank = false) {
+  const db = getState().db;
+  const r = blankReport(suggestFormName(db, 'Звіт', 'report'));
+  openTab({ kind: 'report', view: 'design', reportDraft: r, dirty: true, showProps: !blank, showFields: blank });
+}
+
+async function askObjectName(label: string, initial: string, taken: (n: string) => boolean): Promise<string | null> {
+  let name: string | null = initial;
+  for (;;) {
+    name = await prompt('Зберегти як', label, name);
+    if (name === null) return null;
+    const err = validateObjectName(name) ?? (taken(name.trim()) ? `Об’єкт з ім’ям «${name.trim()}» уже існує.` : null);
+    if (!err) return name.trim();
+    await alertError(err);
+  }
+}
+
+export async function saveFormTab(tabKey: string): Promise<boolean> {
+  const tab = getState().tabs.find((t) => t.key === tabKey);
+  if (!tab?.formDraft) return true;
+  let f = tab.formDraft;
+  try {
+    if (!tab.objectId) {
+      const name = await askObjectName('Ім’я форми:', f.name, (n) => isFormNameTaken(getState().db, n));
+      if (name === null) return false;
+      f = { ...f, name };
+    }
+    setDb(saveForm(getState().db, f));
+    updateTab(tabKey, { objectId: f.id, formDraft: f, dirty: false });
+    setState({ selectedObjectId: f.id });
+    return true;
+  } catch (e) {
+    await reportError(e);
+    return false;
+  }
+}
+
+export async function saveReportTab(tabKey: string): Promise<boolean> {
+  const tab = getState().tabs.find((t) => t.key === tabKey);
+  if (!tab?.reportDraft) return true;
+  let r = tab.reportDraft;
+  try {
+    if (!tab.objectId) {
+      const name = await askObjectName('Ім’я звіту:', r.name, (n) => isReportNameTaken(getState().db, n));
+      if (name === null) return false;
+      r = { ...r, name };
+    }
+    setDb(saveReport(getState().db, r));
+    updateTab(tabKey, { objectId: r.id, reportDraft: r, dirty: false });
+    setState({ selectedObjectId: r.id });
+    return true;
+  } catch (e) {
+    await reportError(e);
+    return false;
+  }
+}
+
+/** Відкриває форму чи звіт за іменем (дії кнопок «Відкрити форму» / «Відкрити звіт»). */
+export async function openByName(kind: 'form' | 'report', name: string, view?: ViewMode) {
+  const db = getState().db;
+  const list = kind === 'form' ? db.forms : db.reports;
+  const obj = list.find((x) => x.name.toLocaleLowerCase('uk') === name.trim().toLocaleLowerCase('uk'));
+  if (!obj) {
+    await alertError(`${kind === 'form' ? 'Форму' : 'Звіт'} «${name}» не знайдено.`);
+    return;
+  }
+  openObject(kind, obj.id, view ?? (kind === 'form' ? 'form' : 'report'));
+}
+
+/** Друкує звіт: відкриває попередній перегляд і викликає діалог друку браузера. */
+export function printReportById(id: string) {
+  openObject('report', id, 'preview');
+  setTimeout(() => window.print(), 400);
+}
+
+export { findSource };

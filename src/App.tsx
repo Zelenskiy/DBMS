@@ -12,6 +12,9 @@ import { QueryResultView, QuerySqlView } from './views/QueryResult';
 import { RelationshipsView } from './views/Relationships';
 import { applyAdvancedFilter } from './actions';
 import { TableDesignView } from './views/TableDesign';
+import { DesignerView } from './views/forms/Designer';
+import { FormQueryGrid, FormRunView } from './views/forms/FormView';
+import { ReportRunView } from './views/forms/ReportView';
 
 export default function App() {
   const backstage = useAppState((s) => s.backstage);
@@ -102,6 +105,15 @@ function DocArea() {
             if (t.view === 'design') view = <QueryDesignView tab={t} active={active} />;
             else if (t.view === 'sql') view = <QuerySqlView tab={t} active={active} />;
             else view = <QueryResultView tab={t} active={active} />;
+          } else if (t.kind === 'form' && t.formDraft) {
+            if (t.view === 'design') view = <DesignerView tab={t} active={active} kind="form" />;
+            else if (t.view === 'datasheet') {
+              const src = db.tables.find((x) => x.name.toLocaleLowerCase('uk') === t.formDraft!.recordSource.trim().toLocaleLowerCase('uk'));
+              view = src ? <DatasheetView tab={t} table={src} active={active} /> : <FormQueryGrid form={t.formDraft} />;
+            } else view = <FormRunView tab={t} active={active} />;
+          } else if (t.kind === 'report' && t.reportDraft) {
+            if (t.view === 'design') view = <DesignerView tab={t} active={active} kind="report" />;
+            else view = <ReportRunView tab={t} active={active} />;
           } else if (t.kind === 'filter' && t.queryDraft) {
             view = <QueryDesignView tab={t} active={active} mode="filter" onApplyFilter={() => applyAdvancedFilter(t.key)} />;
           }
