@@ -26,7 +26,14 @@ export function TitleBar() {
   );
 }
 
-const VIEW_LABEL: Record<string, string> = { datasheet: 'Режим таблиці', design: 'Режим конструктора', sql: 'Режим SQL' };
+const VIEW_LABEL: Record<string, string> = {
+  datasheet: 'Режим таблиці',
+  design: 'Режим конструктора',
+  sql: 'Режим SQL',
+  form: 'Режим форми',
+  report: 'Режим звіту',
+  preview: 'Попередній перегляд',
+};
 
 export function StatusBar() {
   const tab = useAppState((s) => activeTab(s));
@@ -46,6 +53,32 @@ export function StatusBar() {
             </button>
             <button className={`status-view sql${tab.view === 'sql' ? ' on' : ''}`} title="Режим SQL" onClick={() => switchView('sql')}>
               SQL
+            </button>
+            <button className={`status-view${tab.view === 'design' ? ' on' : ''}`} title="Конструктор" onClick={() => switchView('design')}>
+              <Icon name="designView" size={14} />
+            </button>
+          </>
+        )}
+        {tab?.kind === 'form' && (
+          <>
+            <button className={`status-view${tab.view === 'form' ? ' on' : ''}`} title="Режим форми" onClick={() => switchView('form')}>
+              <Icon name="form" size={14} />
+            </button>
+            <button className={`status-view${tab.view === 'datasheet' ? ' on' : ''}`} title="Режим таблиці" onClick={() => switchView('datasheet')}>
+              <Icon name="datasheetView" size={14} />
+            </button>
+            <button className={`status-view${tab.view === 'design' ? ' on' : ''}`} title="Конструктор" onClick={() => switchView('design')}>
+              <Icon name="designView" size={14} />
+            </button>
+          </>
+        )}
+        {tab?.kind === 'report' && (
+          <>
+            <button className={`status-view${tab.view === 'report' ? ' on' : ''}`} title="Режим звіту" onClick={() => switchView('report')}>
+              <Icon name="report" size={14} />
+            </button>
+            <button className={`status-view${tab.view === 'preview' ? ' on' : ''}`} title="Попередній перегляд" onClick={() => switchView('preview')}>
+              <Icon name="preview" size={14} />
             </button>
             <button className={`status-view${tab.view === 'design' ? ' on' : ''}`} title="Конструктор" onClick={() => switchView('design')}>
               <Icon name="designView" size={14} />
@@ -81,13 +114,17 @@ export function DocTabs() {
         const name =
           t.kind === 'relationships'
             ? 'Зв’язки'
+            : t.kind === 'form'
+              ? (t.view !== 'design' && t.formDraft?.caption) || (t.formDraft?.name ?? 'Форма')
+            : t.kind === 'report'
+              ? (t.view !== 'design' && t.reportDraft?.caption) || (t.reportDraft?.name ?? 'Звіт')
             : t.kind === 'query' || t.kind === 'filter'
               ? (t.queryDraft?.name ?? 'Запит')
               : t.objectId
                 ? (db.tables.find((x) => x.id === t.objectId)?.name ?? '?')
                 : (t.draft?.name ?? 'Таблиця');
         const icon =
-          t.kind === 'relationships' ? 'relationships' : t.kind === 'query' ? 'query' : t.kind === 'filter' ? 'filter' : t.view === 'design' ? 'tableDesign' : 'table';
+          t.kind === 'relationships' ? 'relationships' : t.kind === 'form' ? 'form' : t.kind === 'report' ? 'report' : t.kind === 'query' ? 'query' : t.kind === 'filter' ? 'filter' : t.view === 'design' ? 'tableDesign' : 'table';
         return (
           <div
             key={t.key}

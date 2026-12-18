@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import { createEmptyDatabase, type TableDesign } from './data/db';
 import { loadDatabase, saveDatabase } from './data/storage';
-import type { Database, DocKind, ObjectKind, QbeColumn, QueryDef } from './data/types';
+import type { ControlType, Database, DocKind, FormDef, ObjectKind, QbeColumn, QueryDef, ReportDef } from './data/types';
 
-export type ViewMode = 'datasheet' | 'design' | 'sql';
+/** form — режим форми, report — режим звіту, preview — попередній перегляд. */
+export type ViewMode = 'datasheet' | 'design' | 'sql' | 'form' | 'report' | 'preview';
 
 export interface SortSpec {
   fieldId: string;
@@ -39,6 +40,20 @@ export interface DocTab {
   sqlDraft?: string;
   /** Лічильник запусків запиту: збільшується, щоб виконати запит повторно. */
   runSeq?: number;
+  /** Чернетка форми чи звіту (конструктор і перегляд незбереженого об'єкта). */
+  formDraft?: FormDef;
+  reportDraft?: ReportDef;
+  /** Конструктор форм і звітів: вибраний інструмент «Елементи керування». */
+  tool?: ControlType | null;
+  /** Відкриті області конструктора. */
+  showProps?: boolean;
+  showFields?: boolean;
+  showGroupPane?: boolean;
+  /** Масштаб попереднього перегляду (1 = 100 %), кількість сторінок на екрані. */
+  zoom?: number;
+  pagesPerView?: 1 | 2 | 4;
+  /** Попередній перегляд відкрито з режиму звіту/конструктора: куди повертатися. */
+  returnView?: ViewMode;
 }
 
 export interface AppState {
@@ -124,7 +139,10 @@ export function openObject(kind: ObjectKind, objectId: string, view: ViewMode = 
     setState({
       activeKey: existing.key,
       backstage: false,
-      tabs: existing.view === view || (existing.dirty && existing.kind !== 'query') ? state.tabs : state.tabs.map((t) => (t === existing ? { ...t, view } : t)),
+      tabs:
+        existing.view === view || (existing.dirty && existing.kind === 'table') || ((existing.kind === 'form' || existing.kind === 'report') && view === 'datasheet')
+          ? state.tabs
+          : state.tabs.map((t) => (t === existing ? { ...t, view } : t)),
     });
     return;
   }
@@ -132,6 +150,18 @@ export function openObject(kind: ObjectKind, objectId: string, view: ViewMode = 
   if (kind === 'query') {
     const q = state.db.queries.find((x) => x.id === objectId);
     if (q) tab.queryDraft = structuredClone(q);
+  }
+  if (kind === 'form') {
+    const f = state.db.forms.find((x) => x.id === objectId);
+    if (f) tab.formDraft = structuredClone(f);
+    if (view === 'datasheet' && f?.defaultView !== 'datasheet') tab.view = 'form';
+    if (view === 'design') tab.showProps = true;
+  }
+  if (kind === 'report') {
+    const r = state.db.reports.find((x) => x.id === objectId);
+    if (r) tab.reportDraft = structuredClone(r);
+    if (view === 'datasheet') tab.view = 'report';
+    if (view === 'design') tab.showProps = true;
   }
   setState({ tabs: [...state.tabs, tab], activeKey: tab.key, backstage: false, selectedObjectId: objectId });
 }
@@ -298,7 +328,35 @@ export type CommandId =
   | 'run'
   | 'advancedFilter'
   | 'insertColumns'
-  | 'deleteColumns';
+  | 'deleteColumns'
+  | 'bold'
+  | 'italic'
+  | 'underline'
+  | 'alignLeft'
+  | 'alignCenter'
+  | 'alignRight'
+  | 'fontSize'
+  | 'propertySheet'
+  | 'fieldList'
+  | 'groupSort'
+  | 'addTitle'
+  | 'addDateTime'
+  | 'addPageNumbers'
+  | 'alignControlsLeft'
+  | 'alignControlsRight'
+  | 'alignControlsTop'
+  | 'alignControlsBottom'
+  | 'sizeToTallest'
+  | 'sizeToWidest'
+  | 'bringToFront'
+  | 'sendToBack'
+  | 'deleteControls'
+  | 'selectAll'
+  | 'formHeaderFooter'
+  | 'pageHeaderFooter'
+  | 'reportHeaderFooter'
+  | 'tabOrder'
+  | 'print';
 
 export interface CommandInfo {
   run: () => void;

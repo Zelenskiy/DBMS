@@ -61,8 +61,6 @@ export interface TableDef {
   modifiedAt: string;
 }
 
-/* ----- Об'єкти наступних етапів (поки лише зарезервовані у схемі) ----- */
-
 export interface Relationship {
   id: string;
   primaryTableId: string;
@@ -104,15 +102,145 @@ export interface QueryDef {
   createdAt: string;
   modifiedAt: string;
 }
+/* ---------------------- Форми та звіти ---------------------- */
+
+export type ControlType = 'label' | 'textBox' | 'comboBox' | 'checkBox' | 'button' | 'line' | 'rectangle';
+
+/** Дія кнопки (спрощений аналог вбудованого макросу «Натиснення кнопки»). */
+export type ButtonAction =
+  | ''
+  | 'firstRecord'
+  | 'prevRecord'
+  | 'nextRecord'
+  | 'lastRecord'
+  | 'newRecord'
+  | 'saveRecord'
+  | 'deleteRecord'
+  | 'undoRecord'
+  | 'findRecord'
+  | 'openForm'
+  | 'openReport'
+  | 'previewReport'
+  | 'closeForm';
+
+/** Елемент керування форми чи звіту. Координати й розміри — у пікселях (96 точок на дюйм). */
+export interface ControlDef {
+  id: string;
+  type: ControlType;
+  name: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  /** Підпис (напис, кнопка) або текст напису. */
+  caption?: string;
+  /** Джерело елемента: ім'я поля або вираз, що починається з «=». */
+  controlSource?: string;
+  format?: string;
+  decimalPlaces?: number | 'auto';
+  /** Ідентифікатор елемента, до якого приєднано напис. */
+  parentId?: string;
+  fontName?: string;
+  fontSize?: number;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  textAlign?: 'general' | 'left' | 'center' | 'right';
+  foreColor?: string;
+  backColor?: string;
+  backStyle?: 'normal' | 'transparent';
+  borderStyle?: 'transparent' | 'solid' | 'dashes' | 'dots';
+  borderColor?: string;
+  borderWidth?: number;
+  visible?: boolean;
+  enabled?: boolean;
+  locked?: boolean;
+  tabStop?: boolean;
+  defaultValue?: string;
+  /** Підказка в рядку стану. */
+  statusBarText?: string;
+  /** Поле зі списком. */
+  rowSourceType?: 'tableQuery' | 'valueList';
+  rowSource?: string;
+  boundColumn?: number;
+  columnCount?: number;
+  columnWidths?: string;
+  limitToList?: boolean;
+  /** Кнопка. */
+  onClick?: ButtonAction;
+  onClickArg?: string;
+  /** Звіт: поточна сума. */
+  runningSum?: 'no' | 'overGroup' | 'overAll';
+  hideDuplicates?: boolean;
+}
+
+export interface SectionDef {
+  height: number;
+  visible: boolean;
+  backColor: string;
+  /** Колір чергування рядків (неперервна форма, звіт). Порожній — без чергування. */
+  altBackColor?: string;
+  forceNewPage?: 'none' | 'before' | 'after';
+  keepTogether?: boolean;
+  controls: ControlDef[];
+}
+
+/** Ключі розділів: formHeader/formFooter, reportHeader/reportFooter, pageHeader/pageFooter, detail, groupHeader:id, groupFooter:id. */
+export type SectionKey = string;
+
 export interface FormDef {
   id: string;
   name: string;
-  [key: string]: unknown;
+  description: string;
+  /** Ім'я таблиці чи запиту — джерело записів. */
+  recordSource: string;
+  caption: string;
+  defaultView: 'single' | 'continuous' | 'datasheet';
+  allowEdits: boolean;
+  allowAdditions: boolean;
+  allowDeletions: boolean;
+  dataEntry: boolean;
+  recordSelectors: boolean;
+  navigationButtons: boolean;
+  dividingLines: boolean;
+  width: number;
+  sections: Record<SectionKey, SectionDef>;
+  createdAt: string;
+  modifiedAt: string;
 }
+
+export type TotalFn = '' | 'sum' | 'avg' | 'count' | 'min' | 'max';
+
+/** Рівень групування або сортування звіту (область «Групування, сортування й підсумки»). */
+export interface GroupLevel {
+  id: string;
+  /** Поле або вираз «=…». */
+  field: string;
+  order: 'asc' | 'desc';
+  /** Рівень лише сортує записи (без розділів заголовка та примітки). */
+  sortOnly: boolean;
+  header: boolean;
+  footer: boolean;
+  keepTogether: 'no' | 'whole' | 'first';
+  /** Групування за першими символами (0 — за повним значенням). */
+  prefixChars?: number;
+}
+
 export interface ReportDef {
   id: string;
   name: string;
-  [key: string]: unknown;
+  description: string;
+  recordSource: string;
+  caption: string;
+  width: number;
+  orientation: 'portrait' | 'landscape';
+  paperSize: 'A4' | 'A5' | 'Letter';
+  /** Поля сторінки, пікселі. */
+  margin: number;
+  groups: GroupLevel[];
+  sections: Record<SectionKey, SectionDef>;
+  createdAt: string;
+  modifiedAt: string;
 }
 
 export interface Database {

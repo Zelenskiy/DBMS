@@ -2,6 +2,7 @@
 import { createEmptyDatabase, createTable, insertRowFromText } from './db';
 import { newField } from './fieldTypes';
 import { createRelationship } from './relationships';
+import { autoForm, autoReport, CM, newControl, newGroupLevel, saveForm, saveReport, syncGroupSections } from './forms';
 import type { Database } from './types';
 
 export function createBusesDemo(): Database {
@@ -54,5 +55,50 @@ export function createBusesDemo(): Database {
     cascadeDelete: false,
     joinType: 1,
   }).db;
-  return { ...db, relationshipLayout: { [routes.id]: { x: 40, y: 40 }, [buses.id]: { x: 320, y: 60 } } };
+  db = { ...db, relationshipLayout: { [routes.id]: { x: 40, y: 40 }, [buses.id]: { x: 320, y: 60 } } };
+  return addDemoFormsAndReports(db);
+}
+
+/** Зразки форми й звіту: форма «Автобуси» та звіт, згрупований за маршрутами. */
+function addDemoFormsAndReports(db: Database): Database {
+  db = saveForm(db, autoForm(db, 'Автобуси'));
+  let r = autoReport(db, 'Автобуси', 'Автобуси за маршрутами');
+  r.sections.reportHeader.controls[0].caption = 'Автобуси за маршрутами';
+  const g = { ...newGroupLevel('Маршрут'), footer: true };
+  r = syncGroupSections({ ...r, groups: [g, newGroupLevel('Номерний знак', true)] });
+  // поле «Маршрут» переноситься з області даних у заголовок групи, як в Access
+  const routeCtl = r.sections.detail.controls.find((c) => c.controlSource === 'Маршрут');
+  const head = r.sections[`groupHeader:${g.id}`];
+  head.height = 0.8 * CM;
+  head.controls.push(
+    newControl('textBox', {
+      name: 'ЗаголовокМаршруту',
+      controlSource: '="Маршрут № " & [Маршрут]',
+      left: 0.3 * CM,
+      top: 0.15 * CM,
+      width: 6 * CM,
+      height: 0.6 * CM,
+      bold: true,
+      fontSize: 12,
+      borderStyle: 'transparent',
+      backStyle: 'transparent',
+    }),
+  );
+  if (routeCtl) r.sections.detail.controls = r.sections.detail.controls.filter((c) => c !== routeCtl);
+  r.sections.pageHeader.controls = r.sections.pageHeader.controls.filter((c) => c.caption !== 'Маршрут');
+  const foot = r.sections[`groupFooter:${g.id}`];
+  foot.controls.push(
+    newControl('textBox', {
+      name: 'КількістьАвтобусів',
+      controlSource: '="Автобусів на маршруті: " & Count(*)',
+      left: 0.3 * CM,
+      top: 0.1 * CM,
+      width: 8 * CM,
+      height: 0.55 * CM,
+      italic: true,
+      borderStyle: 'transparent',
+      backStyle: 'transparent',
+    }),
+  );
+  return saveReport(db, r);
 }

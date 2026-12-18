@@ -8,6 +8,8 @@ export interface EvalContext {
   implicit?: Value;
   /** Повертає значення поля за назвою; undefined — поле не знайдено. */
   field?: (name: string) => Value | undefined;
+  /** Додаткові функції (наприклад, агрегатні Sum/Count у звітах); undefined — функцію не оброблено. */
+  call?: (name: string, args: Node[], ctx: EvalContext) => Value | undefined;
 }
 
 /** Обчислює вираз за правилами Access, включно з тризначною логікою для Null. */
@@ -216,6 +218,10 @@ export function likeToRegExp(pattern: string): RegExp {
 }
 
 function callFunction(name: string, argNodes: Node[], ctx: EvalContext): Value {
+  if (ctx.call) {
+    const r = ctx.call(name, argNodes, ctx);
+    if (r !== undefined) return r;
+  }
   // IIf обчислює лише потрібну гілку
   if (name === 'iif') {
     if (argNodes.length !== 3) throw new ExprError('IIf потребує 3 аргументи');
@@ -331,9 +337,65 @@ function callFunction(name: string, argNodes: Node[], ctx: EvalContext): Value {
         second: d.getSeconds(),
       }[name];
     }
+    case 'format':
+      return a0 === null ? null : formatFn(a0, args[1] == null ? '' : toStr(args[1]));
     case 'dateserial':
       need(3);
       return new Date(toNumber(args[0]), toNumber(args[1]) - 1, toNumber(args[2]));
   }
   throw new ExprError(`Невідома функція ${name}()`);
+}
+
+/** Спрощена функція Format(): іменовані формати Access та прості шаблони дати й числа. */
+function formatFn(v: Exclude<Value, null>, fmt: string): string {
+  const f = fmt.trim().toLowerCase();
+  const LOC = 'uk-UA';
+  const d = v instanceof Date ? v : null;
+  if (d) {
+    if (f === 'short date' || f === 'короткий формат дати') return d.toLocaleDateString(LOC, { day: '2-digit', month: '2-digit', year: 'numeric' });
+    if (f === 'long date' || f === 'довгий формат дати') return d.toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    if (f === 'medium date') return d.toLocaleDateString(LOC, { day: '2-digit', month: 'short', year: '2-digit' });
+    if (f === 'short time') return d.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+    if (f === 'long time') return d.toLocaleTimeString(LOC);
+    if (f === 'general date' || f === '') return d.toLocaleString(LOC);
+    const p = (n: number, w = 2) => String(n).padStart(w, '0');
+    return fmt.replace(/yyyy|yy|mmmm|mm|m|dd|d|hh|h|nn|ss/gi, (t) => {
+      switch (t.toLowerCase()) {
+        case 'yyyy':
+          return String(d.getFullYear());
+        case 'yy':
+          return p(d.getFullYear() % 100);
+        case 'mmmm':
+          return d.toLocaleDateString(LOC, { month: 'long' });
+        case 'mm':
+          return p(d.getMonth() + 1);
+        case 'm':
+          return String(d.getMonth() + 1);
+        case 'dd':
+          return p(d.getDate());
+        case 'd':
+          return String(d.getDate());
+        case 'hh':
+          return p(d.getHours());
+        case 'h':
+          return String(d.getHours());
+        case 'nn':
+          return p(d.getMinutes());
+        case 'ss':
+          return p(d.getSeconds());
+      }
+      return t;
+    });
+  }
+  if (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v.replace(',', '.'))))) {
+    const n = typeof v === 'number' ? v : Number(v.replace(',', '.'));
+    if (f === 'currency') return n.toLocaleString(LOC, { style: 'currency', currency: 'UAH' });
+    if (f === 'fixed') return n.toLocaleString(LOC, { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (f === 'standard') return n.toLocaleString(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (f === 'percent') return (n * 100).toLocaleString(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+    const m = /^[#0]*[.,]?(0*)$/.exec(fmt.trim());
+    if (m && fmt.trim()) return n.toLocaleString(LOC, { useGrouping: false, minimumFractionDigits: m[1].length, maximumFractionDigits: m[1].length });
+    return String(n).replace('.', ',');
+  }
+  return toStr(v);
 }
